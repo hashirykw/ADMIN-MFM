@@ -5,8 +5,8 @@
    (service_role / sb_secret_…) key here or anywhere a browser can load.
    ===================================================================== */
 window.MFM = {
-  SUPABASE_URL: "https://__PROJECT_REF__.supabase.co",
-  SUPABASE_KEY: "__PUBLISHABLE_KEY__",
+  SUPABASE_URL: "https://xgrqzlfmnkdosbaahkvn.supabase.co",
+  SUPABASE_KEY: "sb_publishable_X8jX1yaiIyIcHNMoHUcZCg_FjWYwZCX",
   LOGIN_DOMAIN: "login.mohammadfazilmaniya.com",   // IDs sign in as <id>@this (never shown to anyone)
   SITE: "https://mohammadfazilmaniya.com",
   ADMIN_URL: "https://admin.mohammadfazilmaniya.com",

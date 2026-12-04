@@ -125,7 +125,7 @@ begin
   returning id into v_id;
   if v_changed and v_counts and to_regnamespace('net') is not null then
     execute 'select net.http_post(url := $1, body := $2, headers := $3, timeout_milliseconds := 5000)'
-      using 'https://__PROJECT_REF__.supabase.co/functions/v1/ai-mark',
+      using 'https://xgrqzlfmnkdosbaahkvn.supabase.co/functions/v1/ai-mark',
             jsonb_build_object('learn', v_id),
             jsonb_build_object('Content-Type', 'application/json', 'x-ai-secret', private.ai_setting('ai_hook_secret', ''));
   end if;

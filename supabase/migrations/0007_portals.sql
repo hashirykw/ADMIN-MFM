@@ -347,7 +347,7 @@ begin
   if to_regnamespace('net') is null then return null; end if;
   if not exists (select 1 from public.push_subscriptions s where s.profile_id = new.recipient_id) then return null; end if;
   execute 'select net.http_post(url := $1, body := $2, headers := $3)'
-    using 'https://__PROJECT_REF__.supabase.co/functions/v1/push',
+    using 'https://xgrqzlfmnkdosbaahkvn.supabase.co/functions/v1/push',
           jsonb_build_object('id', new.id),
           jsonb_build_object('Content-Type', 'application/json',
                              'x-push-secret', (select value from private.settings where key = 'push_hook_secret'));

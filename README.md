@@ -135,5 +135,5 @@ Tests: `python3 tests/rls_test.py` and `python3 tests/flow_test.py` (local Postg
 **Setup**
 1. Run `supabase/migrations/0079_signup_ai_fee_slips.sql`.
 2. Deploy `slip-check` (new) and redeploy `fee-slip` and `admin-users`, each with the `supabase/functions/_shared` folder and the JWT check off.
-3. Secrets: `RESEND_API_KEY`, `MAIL_FROM` and `ANTHROPIC_API_KEY` (already set). Optional: `RESEND_WEBHOOK_SECRET`, with a Resend webhook for bounced and complained emails pointing to `https://__PROJECT_REF__.supabase.co/functions/v1/slip-check?hook=resend`.
+3. Secrets: `RESEND_API_KEY`, `MAIL_FROM` and `ANTHROPIC_API_KEY` (already set). Optional: `RESEND_WEBHOOK_SECRET`, with a Resend webhook for bounced and complained emails pointing to `https://xgrqzlfmnkdosbaahkvn.supabase.co/functions/v1/slip-check?hook=resend`.
 4. Tests: `python3 tests/signup_test.py` (plus `rls_test.py` and `flow_test.py`).

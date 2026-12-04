@@ -720,7 +720,7 @@ begin
   if not exists (select 1 from public.queries where ai_state in ('waiting', 'sent'))
      and not exists (select 1 from public.mail_out where state = 'queued') then return; end if;
   execute 'select net.http_post(url := $1, body := $2, headers := $3, timeout_milliseconds := 5000)'
-    using 'https://__PROJECT_REF__.supabase.co/functions/v1/slip-check',
+    using 'https://xgrqzlfmnkdosbaahkvn.supabase.co/functions/v1/slip-check',
           jsonb_build_object('tick', true),
           jsonb_build_object('Content-Type', 'application/json', 'x-ai-secret', private.ai_setting('ai_hook_secret', ''));
 end $$;

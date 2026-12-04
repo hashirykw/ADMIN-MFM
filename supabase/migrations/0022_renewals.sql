@@ -116,7 +116,7 @@ begin
   if to_regnamespace('net') is null then return; end if;
   if not exists (select 1 from public.queries where slip_path is not null and slip_deleted_at is null and slip_checked_at < now() - interval '24 hours') then return; end if;
   execute 'select net.http_post(url := $1, body := $2, headers := $3, timeout_milliseconds := 5000)'
-    using 'https://__PROJECT_REF__.supabase.co/functions/v1/fee-slip',
+    using 'https://xgrqzlfmnkdosbaahkvn.supabase.co/functions/v1/fee-slip',
           jsonb_build_object('cleanup', true),
           jsonb_build_object('Content-Type', 'application/json', 'x-ai-secret', private.ai_setting('ai_hook_secret', ''));
 end $$;

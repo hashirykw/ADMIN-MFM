@@ -122,7 +122,7 @@ begin
   if not private.is_admin() then return jsonb_build_object('ok', false, 'reason', 'not_allowed'); end if;
   select count(*) into n from public.marking_corrections c join public.submissions s on s.id = c.submission_id where s.mock_id = p_mock;
   if n < 2 then return jsonb_build_object('ok', false, 'reason', 'few', 'n', n); end if;
-  perform net.http_post(url := 'https://__PROJECT_REF__.supabase.co/functions/v1/ai-mark', body := jsonb_build_object('mock_notes', p_mock),
+  perform net.http_post(url := 'https://xgrqzlfmnkdosbaahkvn.supabase.co/functions/v1/ai-mark', body := jsonb_build_object('mock_notes', p_mock),
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-ai-secret', private.ai_setting('ai_hook_secret', '')), timeout_milliseconds := 5000);
   return jsonb_build_object('ok', true, 'n', n);
 end $$;

@@ -109,7 +109,7 @@ begin
   update public.submissions set recheck_state = 'running', recheck_at = now() where id = p_sub;
   perform set_config('xa.system', '', true);
   execute 'select net.http_post(url := $1, body := $2, headers := $3, timeout_milliseconds := 5000)'
-    using 'https://__PROJECT_REF__.supabase.co/functions/v1/ai-mark',
+    using 'https://xgrqzlfmnkdosbaahkvn.supabase.co/functions/v1/ai-mark',
           jsonb_build_object('id', p_sub, 'recheck', true),
           jsonb_build_object('Content-Type', 'application/json', 'x-ai-secret', private.ai_setting('ai_hook_secret', ''));
   insert into public.activity_log (actor_id, actor_role, action, entity, entity_id, detail)

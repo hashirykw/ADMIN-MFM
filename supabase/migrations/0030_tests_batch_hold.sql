@@ -133,7 +133,7 @@ as $function$
 begin
   if new.status <> 'marking' or new.batch_state is not null or to_regnamespace('net') is null then return null; end if;
   execute 'select net.http_post(url := $1, body := $2, headers := $3, timeout_milliseconds := 5000)'
-    using 'https://__PROJECT_REF__.supabase.co/functions/v1/ai-mark',
+    using 'https://xgrqzlfmnkdosbaahkvn.supabase.co/functions/v1/ai-mark',
           jsonb_build_object('id', new.id),
           jsonb_build_object('Content-Type', 'application/json', 'x-ai-secret', private.ai_setting('ai_hook_secret', ''));
   return null;
@@ -211,7 +211,7 @@ as $function$
 begin
   if to_regnamespace('net') is null then return; end if;
   execute 'select net.http_post(url := $1, body := $2, headers := $3, timeout_milliseconds := 5000)'
-    using 'https://__PROJECT_REF__.supabase.co/functions/v1/ai-mark',
+    using 'https://xgrqzlfmnkdosbaahkvn.supabase.co/functions/v1/ai-mark',
           jsonb_build_object('batch', p_what),
           jsonb_build_object('Content-Type', 'application/json', 'x-ai-secret', private.ai_setting('ai_hook_secret', ''));
 end $function$;
@@ -241,7 +241,7 @@ begin
   perform set_config('xa.system', '1', true);
   for r in update public.submissions set batch_state = null where id = any (p_ids) and batch_state = 'queued' and status = 'marking' returning id loop
     execute 'select net.http_post(url := $1, body := $2, headers := $3, timeout_milliseconds := 5000)'
-      using 'https://__PROJECT_REF__.supabase.co/functions/v1/ai-mark', jsonb_build_object('id', r.id),
+      using 'https://xgrqzlfmnkdosbaahkvn.supabase.co/functions/v1/ai-mark', jsonb_build_object('id', r.id),
             jsonb_build_object('Content-Type', 'application/json', 'x-ai-secret', private.ai_setting('ai_hook_secret', ''));
     n := n + 1;
   end loop;

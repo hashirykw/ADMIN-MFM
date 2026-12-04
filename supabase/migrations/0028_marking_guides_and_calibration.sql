@@ -25,7 +25,7 @@ create or replace function private.cal_send(p_label text, p_variant text, p_payl
 language plpgsql security definer set search_path = '' as $$
 declare r bigint;
 begin
-  select net.http_post(url := 'https://__PROJECT_REF__.supabase.co/functions/v1/ai-mark', body := jsonb_build_object('calibrate', p_payload),
+  select net.http_post(url := 'https://xgrqzlfmnkdosbaahkvn.supabase.co/functions/v1/ai-mark', body := jsonb_build_object('calibrate', p_payload),
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-ai-secret', private.ai_setting('ai_hook_secret', '')), timeout_milliseconds := 140000) into r;
   insert into private.cal_runs (label, variant, req_id) values (p_label, p_variant, r);
   return r;
