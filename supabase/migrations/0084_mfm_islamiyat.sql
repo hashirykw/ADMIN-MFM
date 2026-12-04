@@ -60,3 +60,7 @@ delete from private.cal_prompts;
 -- ---------------------------------------------------------------- 3. money switches start off
 insert into private.settings (key, value) values ('ai_marking', 'off') on conflict (key) do update set value = 'off';
 insert into private.settings (key, value) values ('fee_ai_on', 'off') on conflict (key) do update set value = 'off';
+
+-- ---------------------------------------------------------------- 4. IDs from 1
+-- Sir Fazil's students are numbered from 1 in sign-up order: MFM-1, MFM-2 … (parents P-1, P-2 …)
+alter sequence public.student_no restart with 1;

@@ -2533,7 +2533,7 @@
     barChart($("#wkAvg"), pts("avg", x => x.avg == null ? "nothing marked" : `average ${Math.round(x.avg)}% · ${x.answers} answers`), { every: 2, name: "Average mark per week", small: true });
     barChart($("#wkN"), pts("answers", x => `${x.answers} marked · ${x.practice} practice · ${x.tests} tests`), { every: 2, name: "Answers marked per week", small: true });
     const hb = (rows, empty) => rows.length ? rows.map(([n, sub, pct, v]) => `<div class="hbar"><span class="hbar__n">${esc(n)}${sub ? `<small>${esc(sub)}</small>` : ""}</span><span class="hbar__t"><i style="width:${Math.max(2, pct)}%"></i></span><span class="hbar__v"><b>${esc(v)}</b></span></div>`).join("") : `<div class="empty">${empty}</div>`;
-    const GN = { comp: "Compositions", dir: "Directed writing", sum: "Summary", read: "Reading" };
+    const GN = { q1: "Q1 passages & Hadiths", a: "Part (a) knowledge", b: "Part (b) understanding", full: "Whole questions" };
     $("#wkCampus").innerHTML = hb((d.by_campus || []).map(c => [c.campus, `${c.n} ${c.n === 1 ? "answer" : "answers"}`, c.avg, c.avg + "%"]), "Nothing marked this week.");
     $("#wkTask").innerHTML = hb((d.by_task || []).map(t => [GN[t.g] || t.g, `${t.n} ${t.n === 1 ? "answer" : "answers"}`, t.avg, t.avg + "%"]), "Nothing marked this week.");
     const mmax = Math.max(1, ...(d.mistakes || []).map(m => m.n));
