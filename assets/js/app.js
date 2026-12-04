@@ -3695,7 +3695,7 @@
   async function setup2fa(forced = false, who = "", role = "") {
     const { data: fl } = await sb.auth.mfa.listFactors();
     for (const f of ((fl && fl.all) || []).filter(f => f.status !== "verified")) await sb.auth.mfa.unenroll({ factorId: f.id });
-    const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", issuer: "Admin MFM", friendlyName: ((ME && ME.name) || who || "Admin").split(" ")[0] + "'s phone " + new Date().toISOString().slice(0, 16).replace("T", " ") });
+    const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", issuer: "MFM Admin", friendlyName: ((ME && ME.name) || who || "Admin").split(" ")[0] + "'s phone " + new Date().toISOString().slice(0, 16).replace("T", " ") });
     if (error || !data) {
       if (forced) { await sb.auth.signOut(); $("#fLogin").hidden = false; return showErr($("#gErr"), "Couldn't start the 2-step setup. Sign in again to try once more."); }
       return toast(error && /verified|aal2/i.test(error.message) ? "2-step sign-in is already on" : "Couldn't start the setup. Try again.", 1);
@@ -3716,7 +3716,7 @@
           <div class="tfa__qr"><img alt="QR code for the authenticator app" src="${esc(src)}"></div>
           <span class="tfa__or">On this phone already? Tap the button instead of scanning.</span>
           <div class="tfa__alt">${uri ? `<a class="btn btn--sm" href="${esc(uri)}">Add to my authenticator app</a>` : ""}<button class="mini" type="button" id="tfaCopy">Copy the setup key</button></div>
-          <details><summary>Typing the key by hand?</summary><span class="hint">In the app choose <i>Enter a setup key</i>, give it any name (for example "MFM panel"), and type:</span><code class="tfa__key">${esc(key.replace(/(.{4})/g, "$1 ").trim())}</code></details></li>
+          <details><summary>Typing the key by hand?</summary><span class="hint">In the app choose <i>Enter a setup key</i>, name it "MFM Admin", and type:</span><code class="tfa__key">${esc(key.replace(/(.{4})/g, "$1 ").trim())}</code></details></li>
         <li><b>Type the 6-digit code from the app</b><span>The app shows a new code every 30 seconds. Type the one showing now.</span>
           <form id="tfaF" class="tfa__f"><input id="tfaC" class="code-in" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" aria-label="6-digit code"><button class="btn" type="submit">${forced ? "Verify and continue" : "Turn on"}</button></form>
           <div class="msg msg--bad" id="tfaE" hidden></div></li>
