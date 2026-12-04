@@ -103,7 +103,7 @@ export function welcomeMail(name: string, who: "student" | "parent" | "assistant
   const what = who === "assistant" ? "assistant panel" : who === "parent" ? "parent access" : "student portal";
   const first = esc((name || "").split(" ")[0] || "there");
   const lead = reset ? `Here is your new password for the ${what}. Your old password no longer works.`
-    : who === "student" ? `Welcome to Sir Fazil Maniya's classes. Your student portal is ready: lectures, the AI paper checker, your marks and your position, all in one place.`
+    : who === "student" ? `Welcome to Sir Fazil Maniya's classes. Your student portal is ready: lectures, paper checking by the MFM team, your marks and your position, all in one place.`
     : who === "parent" ? `You now have parent access to follow your child's attendance, approved marks and position with Sir Fazil Maniya.`
     : `Your assistant panel login for Sir Fazil Maniya's classes is ready.`;
   const steps = who === "student"

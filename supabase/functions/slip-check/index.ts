@@ -236,10 +236,10 @@ async function decide(q: Q, state: string, ai: Record<string, unknown>, r: Await
     const made = await createStudent(SYSTEM, {
       full_name: q.name, phone: q.phone, parent_phone: q.parent_phone, parent_email: q.parent_email, email: q.email, campus_id: q.campus_id, syllabus: q.syllabus,
       exam_session: q.exam_session, gr_no: q.gr_no, gr_kind: q.gr_kind, query_id: q.id, paid_on: ai.paid_on, fee_days: r.days,
-      selfie_retake: ai.selfie === "bad", note: "Approved by AI from the fee slip",
+      selfie_retake: ai.selfie === "bad", note: "Approved automatically from the fee slip",
     });
     if (made.ok) {
-      await admin.from("queries").update({ auto_approved: true, verify_state: "confirmed", verified_at: now, verify_note: "Approved by AI from the fee slip" }).eq("id", q.id);
+      await admin.from("queries").update({ auto_approved: true, verify_state: "confirmed", verified_at: now, verify_note: "Approved automatically from the fee slip" }).eq("id", q.id);
     } else {
       await admin.from("queries").update({ ai_state: "doubtful", ai: { ...(q.ai ?? {}), ...ai, reason: "Couldn't make the login automatically (" + made.reason + "). Check it by hand." } }).eq("id", q.id);
     }
