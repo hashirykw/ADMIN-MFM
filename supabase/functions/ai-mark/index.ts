@@ -493,7 +493,7 @@ async function finish(ctx: Ctx, s: any, p: Prep, model: string, j: any, booking:
   // a student test that came through the campus TA goes back to that TA, never straight to the student
   const sentDirect = !p.sirOwn && !unsure && s.mode === "test" && !s.ta_gate && ctx.direct && model !== HAIKU;
   // Sir's own checks always wait for him in Papers, practice or test
-  const status = unsure ? "pending_review" : p.sirOwn ? "ai_done" : s.mode === "practice" || sentDirect ? "approved" : "ai_done";
+  const status = unsure ? "pending_review" : p.sirOwn ? "ai_done" : sentDirect ? "approved" : "ai_done";
   const feedback = {
     summary: String(out.summary ?? "").slice(0, 1200), band: out.band ?? null,
     content_marks: out.content_marks ?? null, language_marks: out.language_marks ?? null,
