@@ -17,7 +17,7 @@ export const RESEND = Deno.env.get("RESEND_API_KEY") ?? "";
 export const MAIL_FROM = Deno.env.get("MAIL_FROM") ?? "Sir Fazil Maniya <portal@mohammadfazilmaniya.com>";
 export const REPLY_TO = Deno.env.get("MAIL_REPLY_TO") ?? "";
 // Sending from Sir's own Gmail: a small Google Apps Script in his account (Web app, runs as him) sends each email,
-// so it arrives from  and stays in his Sent folder under "Portal logins". Used when set.
+// so it arrives from his own address and stays in his Sent folder under "Portal logins". Used when set.
 // The script's address and secret come from the function secrets, or else from the database (private.settings,
 // readable only by the server through mail_config()).
 export let GMAIL_HOOK = Deno.env.get("GMAIL_HOOK_URL") ?? "";
@@ -107,8 +107,8 @@ export function welcomeMail(name: string, who: "student" | "parent" | "assistant
     : who === "parent" ? `You now have parent access to follow your child's attendance, approved marks and position with Sir Fazil Maniya.`
     : `Your assistant panel login for Sir Fazil Maniya's classes is ready.`;
   const steps = who === "student"
-    ? ["Tap the orange button above.", "Enter your ID and password exactly as shown.", "Add the website to your home screen for one-tap access."]
-    : ["Tap the orange button above.", "Enter your ID and password exactly as shown."];
+    ? ["Tap the green button above.", "Enter your ID and password exactly as shown.", "Add the website to your home screen for one-tap access."]
+    : ["Tap the green button above.", "Enter your ID and password exactly as shown."];
   const cell = "font-family:Arial,Helvetica,sans-serif;";
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>${esc(what)}</title></head>
 <body style="margin:0;padding:0;background:#F3F1EA">
@@ -117,8 +117,8 @@ export function welcomeMail(name: string, who: "student" | "parent" | "assistant
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#FFFFFF;border-radius:18px;overflow:hidden;border:1px solid #DCD8CB">
   <tr><td style="background:#195739;padding:26px 28px">
     <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-      <td style="padding-right:14px"><img src="${SITE}/assets/icons/icon-128.png" width="48" height="48" alt="" style="display:block;border:0;border-radius:12px"></td>
-      <td style="${cell}color:#FFFFFF"><div style="font-size:20px;font-weight:bold;letter-spacing:-.2px">Sir Fazil Maniya</div><div style="font-size:13px;opacity:.88;padding-top:2px">O Level &amp; IGCSE English · Karachi</div></td>
+      <td style="padding-right:14px"><img src="${SITE}/mfm-logo.png" width="48" height="48" alt="" style="display:block;border:0;border-radius:50%;background:#FFFFFF"></td>
+      <td style="${cell}color:#FFFFFF"><div style="font-size:20px;font-weight:bold;letter-spacing:-.2px">Sir Fazil Maniya</div><div style="font-size:13px;opacity:.88;padding-top:2px">O Level &amp; IGCSE Islamiyat · Karachi</div></td>
     </tr></table></td></tr>
   <tr><td style="${cell}padding:30px 28px 8px;color:#141A16;font-size:15px;line-height:1.6">
     <p style="margin:0 0 6px;font-size:13px;color:#8A6A1F;font-weight:bold;letter-spacing:.6px;text-transform:uppercase">${reset ? "New password" : "Your login is ready"}</p>
@@ -139,7 +139,7 @@ export function welcomeMail(name: string, who: "student" | "parent" | "assistant
     <p style="margin:0 0 8px;padding:12px 14px;background:#F1EFE6;border-radius:10px">Keep this email private: anyone with your ID and password can sign in as you. Lost it? Ask Sir Fazil's team for a new password.</p>
     <p style="margin:0">Questions? WhatsApp Sir Fazil's team on <a href="https://wa.me/923332488819" style="color:#195739">0333 2488819</a>.</p>
   </td></tr>
-  <tr><td style="${cell}background:#141A16;padding:16px 28px;font-size:12px;color:#BFB2A6">Sir Fazil Maniya · <a href="${SITE}" style="color:#F2B37A;text-decoration:none">mohammadfazilmaniya.com</a><br>You're getting this because Sir Fazil's team made a login for you.</td></tr>
+  <tr><td style="${cell}background:#141A16;padding:16px 28px;font-size:12px;color:#BFB2A6">Sir Fazil Maniya · <a href="${SITE}" style="color:#D9BE7C;text-decoration:none">mohammadfazilmaniya.com</a><br>You're getting this because Sir Fazil's team made a login for you.</td></tr>
 </table></td></tr></table></body></html>`;
   const text = `Assalam o Alaikum ${(name || "").split(" ")[0] || "there"},
 

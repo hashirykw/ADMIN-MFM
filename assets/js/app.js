@@ -1103,11 +1103,11 @@
   /* search by ID ("MFM-1042", "xa1042" or just "1042"), name or phone */
   function filteredStudents() {
     const raw = $("#stSearch").value.trim().toLowerCase(), seen = $("#stSeen").value, wk = Date.now() - 7 * 864e5;
-    const idq = raw.replace(/^xa-?/, ""), digits = raw.replace(/\D/g, "");
+    const idq = raw.replace(/^mfm-?/, ""), digits = raw.replace(/\D/g, "");
     const hit = r => {
       if (!raw) return true;
       const id = r.p.login_id.toLowerCase();
-      if (/^(xa-?)?\d+$/.test(raw)) return id === "xa-" + idq || (raw.length >= 6 && digits && (r.p.phone || "").replace(/\D/g, "").includes(digits)) || id.endsWith("-" + idq);
+      if (/^(mfm-?)?\d+$/.test(raw)) return id === "mfm-" + idq || (raw.length >= 6 && digits && (r.p.phone || "").replace(/\D/g, "").includes(digits)) || id.endsWith("-" + idq);
       return (r.p.full_name + " " + r.p.login_id + " " + (r.p.phone || "") + " " + (r.gr_no ? "gr " + r.gr_no : "") + " " + (r.parents || []).map(x => x.parent ? x.parent.login_id : "").join(" ")).toLowerCase().includes(raw);
     };
     const mon = feeMonth();

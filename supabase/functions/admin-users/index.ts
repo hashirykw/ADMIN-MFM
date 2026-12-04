@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
       // A one-time sign-in link: the portal page trades it for a session, no password involved.
       case "open_portal": {
         const uid = await demoAccount();
-        const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email: `xa-00@${LOGIN_DOMAIN}` });
+        const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email: `mfm-00@${LOGIN_DOMAIN}` });
         const hash = data?.properties?.hashed_token;
         if (error || !hash) throw error ?? new Error("no sign-in link");
         await log(c, "portal.opened_as_xa00", "profile", uid, {});
