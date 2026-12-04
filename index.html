@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Admin · Sir Fazil Maniya</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#F7F7F2">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MFM Admin">
+<link rel="preload" href="/assets/fonts/font-archivo-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/font-archivo-wide-900.woff2" as="font" type="font/woff2" crossorigin>
+<script src="/assets/js/theme.js"></script>
+<link rel="stylesheet" href="/assets/css/admin.css">
+</head>
+<body>
+
+<!-- ================= SIGN IN ================= -->
+<main id="gate" class="gate" hidden>
+  <div class="gate__in">
+    <div class="gate__mark"><img src="/assets/img/mfm-logo.webp" alt="Sir Fazil Maniya"></div>
+    <h2>Teacher portal</h2>
+    <p class="sub">Sir Fazil Maniya and his assistants.</p>
+    <div class="card">
+      <form id="fLogin" novalidate>
+        <div class="fld"><label for="gId">Your ID or email</label>
+          <input id="gId" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="TA-03, or your email" required></div>
+        <div class="fld"><label for="gPass">Password</label>
+          <div class="pw"><input id="gPass" type="password" autocomplete="current-password" required>
+            <button class="pw__eye" id="gPassEye" type="button" aria-label="Show password" aria-controls="gPass" aria-pressed="false" title="Show password">
+              <svg class="pw__on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="pw__off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+            </button></div></div>
+        <button class="btn btn--wide" type="submit">Sign in</button>
+        <div class="msg msg--bad" id="gErr" hidden></div>
+      </form>
+      <form id="fCode" novalidate hidden>
+        <p class="code-h"><b>Enter the 6-digit code</b><span>Open the authenticator app on your phone. The code changes every 30 seconds.</span></p>
+        <div class="fld"><label for="gCode">Code</label>
+          <input id="gCode" class="code-in" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="123456" required></div>
+        <button class="btn btn--wide" type="submit">Verify</button>
+        <button class="mini code-out" id="gCodeOut" type="button">Sign out</button>
+        <div class="msg msg--bad" id="gCodeErr" hidden></div>
+      </form>
+    </div>
+    <p class="hint" style="text-align:center;margin-top:14px">Students and parents sign in on <a href="https://mohammadfazilmaniya.com/portal">mohammadfazilmaniya.com</a>.</p>
+  </div>
+</main>
+
+<!-- ================= PANEL ================= -->
+<div id="app" hidden>
+  <header class="ad__bar">
+    <span class="ad__mark"><img src="/assets/img/mfm-logo.webp" alt=""></span>
+    <span class="ad__ttl"><b>Sir Fazil Maniya</b><small id="whoRole">Admin</small></span>
+    <form class="gfind" id="gFind" role="search" autocomplete="off">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="gFindIn" type="search" placeholder="Find a student: MFM-1042, name or phone" aria-label="Find a student by ID, name or phone" enterkeyhint="search">
+    </form>
+    <div class="ad__who">
+      <button class="ibtn ibtn--portal" id="btnPortal" type="button" aria-label="Open the student portal as MFM-00" title="Open the student portal as Sir (MFM-00)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span>Portal</span></button>
+      <button class="role" id="whoAmI" type="button" aria-label="Your account and 2-step sign-in" title="Your account"></button>
+      <button class="ibtn" id="btnReload" type="button" aria-label="Reload the panel" title="Reload the panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+      <button class="ibtn" id="btnBell" type="button" aria-label="Notifications" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="dotc" id="bellCount" hidden>0</span></button>
+      <button class="ibtn" id="btnOut" type="button" aria-label="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
+    </div>
+  </header>
+
+  <aside class="ntf" id="ntf" aria-label="Notifications">
+    <div class="ntf__h"><b>Notifications</b><button type="button" id="ntfAll">Mark all read</button><button type="button" id="ntfClear" class="ntf__clear" hidden>Clear all</button></div>
+    <div id="ntfList"><div class="ntf__e">Nothing yet.</div></div>
+  </aside>
+
+  <div class="ad__wrap">
+    <div class="inst" id="instBar" hidden><span>Install the panel as an app on this phone for faster access and notifications.</span><button class="mini mini--on" id="btnInstall" type="button">Install</button><button class="mini" id="btnInstallX" type="button">Later</button></div>
+    <div class="inst" id="pushBar" hidden><span>Get a notification on this device when a query, a paper or an absence alert comes in.</span><button class="mini mini--on" id="btnPush" type="button">Turn on</button><button class="mini" id="btnPushX" type="button">Not now</button></div>
+
+    <div class="stats" id="statHost"></div>
+    <nav class="tabsA" id="tabs" aria-label="Sections"></nav>
+
+    <!-- OVERVIEW -->
+    <section class="pane" data-pane="home">
+      <div class="card" data-admin>
+        <div class="card__h"><h3>Your assistants</h3><span class="sp"><button class="mini" data-go="team">Manage</button></span></div>
+        <p class="card__s">Who's on top of their queries, attendance and papers this week.</p>
+        <div id="teamPend"></div>
+        <div class="scrollx" id="teamMini"></div>
+      </div>
+      <div class="card">
+        <div class="card__h"><h3>Needs attention</h3></div>
+        <div id="homeTodo"></div>
+      </div>
+      <div class="card" id="coCard">
+        <div class="card__h"><h3>Campuses at a glance</h3><span class="sp"><span class="hint" id="coMonth"></span></span></div>
+        <p class="card__s">Students on each campus and this month's tests at every step. Online, directly with Sir Fazil counts as a campus.</p>
+        <div id="coTotals" class="co-tot"></div>
+        <div id="coHost"></div>
+      </div>
+      <div class="card" id="pomCard">
+        <div class="card__h"><h3>Papers of the month</h3><span class="sp"><select id="pomMonth" class="mini-sel" aria-label="Month"></select></span></div>
+        <p class="card__s" id="pomIntro">Picked from released tests: the highest mark, the one that made the checker laugh, and the one that needs the most help.</p>
+        <div id="pomHost" class="pom"></div>
+      </div>
+      <div class="card">
+        <div class="card__h"><h3>Send an announcement</h3></div>
+        <p class="card__s">Goes to every student of the campus in their portal and on their phone. Tick parents to tell them too.</p>
+        <form id="fAnn" novalidate>
+          <div class="grid2">
+            <div class="fld"><label for="anCampus">To</label><select id="anCampus"></select></div>
+            <div class="fld"><label for="anTitle">Title <span class="rq">*</span></label><input id="anTitle" maxlength="120" placeholder="No class on Friday"></div>
+          </div>
+          <div class="fld"><label for="anBody">Message</label><input id="anBody" maxlength="600" placeholder="The make-up class is on Sunday, same time."></div>
+          <label class="chk chk--on"><input type="checkbox" id="anParents" checked>Parents too</label>
+          <button class="btn btn--wide" type="submit">Send announcement</button>
+          <div class="msg msg--bad" id="anErr" hidden></div>
+        </form>
+        <div id="anHost" class="log"></div>
+      </div>
+      <div class="card" data-admin>
+        <div class="card__h"><h3>Latest activity</h3><span class="sp"><button class="mini" data-go="log">Full log</button></span></div>
+        <div id="homeLog" class="log"></div>
+      </div>
+    </section>
+
+    <!-- QUERIES -->
+    <section class="pane" data-pane="insights">
+      <nav class="an-tabs" id="anTabs" role="tablist" aria-label="Analytics sections" data-admin hidden>
+        <button type="button" role="tab" data-tab="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg><span>Overview<small>This week</small></span></button>
+        <button type="button" role="tab" data-tab="activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Students<small>Activity</small></span></button>
+        <button type="button" role="tab" data-tab="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg><span>AI checking<small>Settings</small></span><b class="an-tabs__n" id="anTabAiN" hidden></b></button>
+        <button type="button" role="tab" data-tab="cost" data-sir><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.5h4a1.75 1.75 0 010 3.5h-3a1.75 1.75 0 000 3.5h4M12 7.5v1.5M12 16.5v1.5"/></svg><span>Costs<small>This month</small></span></button>
+        <button type="button" role="tab" data-tab="asg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l1 2h3v16H5V5h3z"/><path d="m9 13 2 2 4-4"/></svg><span>Assignments<small>Results and reports</small></span></button>
+        <button type="button" role="tab" data-tab="parents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.4"/><path d="M3.5 19c.8-3.4 3-5 5.5-5s4.7 1.6 5.5 5M14.5 15.2c.8-.6 1.6-.9 2.5-.9 2 0 3.4 1.3 4 3.7"/></svg><span>Parents<small>Reports</small></span></button>
+        <button type="button" role="tab" data-tab="queries"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 18.5V6.5a2 2 0 012-2h11a2 2 0 012 2v8a2 2 0 01-2 2H8.5z"/></svg><span>Queries<small>Website forms</small></span></button>
+      </nav>
+      <div class="card asg-card" data-tab="asg"><div class="asg-host" data-asg></div></div>
+      <div class="card" data-tab="queries">
+        <div class="card__h"><h3>Queries</h3>
+          <span class="sp"><span class="seg" id="anRange" role="group" aria-label="Period"><button class="mini" data-d="7">7 days</button><button class="mini mini--on" data-d="30">30 days</button><button class="mini" data-d="90">90 days</button></span>
+          <button class="mini" id="csvTeam" type="button">Assistants CSV</button></span></div>
+        <p class="card__s">How many queries came in, how fast they were answered, and how each assistant is doing. Reply time counts from when a query reaches an assistant until they first mark it contacted, enrolled or closed.</p>
+        <div class="stats" id="anKpi"></div>
+        <p class="hint an-store" id="anStore" hidden></p>
+      </div>
+      <div class="card fee-ai" id="feeAiCard" data-tab="ai">
+        <div class="card__h"><h3>Fee slips · AI</h3><span class="sp"><span id="feeAiState"></span><button class="mini" id="feeAiToggle" type="button" data-sir>Turn off</button></span></div>
+        <p class="card__s">The careful AI reads every fee slip and selfie in a half-price batch every 15 minutes. A correct slip makes the login (or renews the month) with no TA; anything doubtful, unpaid, reused or for another campus waits in Queries with the reason. Its cost counts inside your AI total.</p>
+        <div id="feeAiBody"></div>
+      </div>
+      <div class="card ai-card" id="aiCard" data-tab="ai">
+        <div class="card__h"><h3>AI checking</h3><span class="sp"><span class="ai-state" id="aiState"></span><button class="mini" id="aiToggle" type="button">Turn on</button><button class="mini" id="csvAi" type="button">AI usage CSV</button></span></div>
+        <p class="card__s">Only you can see this. Practice answers are checked every hour and come back to students within 1–2 hours. Tests go to the TA of the student's campus to approve, and anything the AI isn't sure about comes to you. Costs are worked out from Claude's own token counts.</p>
+        <div class="msg msg--bad" id="aiWarn" hidden></div>
+        <div class="rq" id="aiReq" hidden></div>
+        <div class="sec2" id="aiSec"></div>
+        <p class="ai-cap" id="aiCap" data-sir></p>
+        <div class="ai-modes">
+          <div class="ai-mode ai-mode--def"><div><b>Sir Fazil's default settings</b><small>Approved on 13 November 2026: the careful AI for practice and tests, 5 practice checks + 1 test a month for each student, <b>practice checked in the half-price batch every hour, tests every 2 hours</b> (about Rs 30 a student a month), a Rs 60 safety ceiling per student, Rs 2,500 for the month, 5 spot checks in 100, 1 unchecked test a month, and parents' reports every 4 weeks.</small><span class="ai-mode__n" id="aiDefN"></span></div>
+            <button class="mini" type="button" id="aiDef">Restore defaults</button></div>
+          <h4 class="ai-grp"><i>1</i>Which AI checks<small>Careful or standard, for practice and for tests</small></h4>
+          <div class="ai-mode ai-pick"><div><b>Which AI checks practice answers</b><small><b>Careful</b>: much closer to your own marking, about Rs 10 a check. <b>Standard</b>: about Rs 0.7, quicker but less exact. If a student's money for the month runs low, their practice is checked the standard way.</small></div>
+            <span class="seg" id="aiModelPractice" role="group" aria-label="AI for practice answers"><button class="mini" type="button" data-m="standard">Standard</button><button class="mini" type="button" data-m="careful">Careful</button></span></div>
+          <div class="ai-mode ai-pick"><div><b>Which AI checks tests</b><small>Every test is checked by the AI first and only then comes to you to approve. Money for the month's test is kept aside, so a test is never pushed onto the standard AI.</small></div>
+            <span class="seg" id="aiModelTest" role="group" aria-label="AI for tests"><button class="mini" type="button" data-m="standard">Standard</button><button class="mini" type="button" data-m="careful">Careful</button></span></div>
+          <div class="ai-mode ai-mode--rush" hidden style="display:none"><div><b>Rush mode · tests go straight to students</b><small>For busy weeks like exam season. Tests are checked by the careful AI and, when it is sure, go straight to the student with a small "Marked with AI" line. Anything it isn't sure about still comes to you. Turn it off when the rush is over.</small><span class="ai-mode__n" id="aiDirectN"></span></div><button class="sw" type="button" role="switch" aria-checked="false" id="aiDirect" aria-label="Rush mode: send tests straight to students"></button></div>
+          <h4 class="ai-grp"><i>2</i>When answers are checked<small>Half-price batches: practice every hour, tests every 2 hours</small></h4>
+          <div class="ai-mode ai-mode--batch"><div><b>Half-price batch for tests</b><small>Tests wait and are checked together at the hours you pick below, for half the price. Then they go to the TA of the student's campus to approve. Turn it off and each test is checked as soon as it's sent, at full price.</small></div><button class="sw" type="button" role="switch" aria-checked="false" id="aiBatch" aria-label="Check tests in the half-price batch"></button></div>
+          <div class="ai-mode ai-hours"><div><b>Test batch hours</b><small>Tick the hours (Karachi time) when the waiting tests are checked. Marks come back about an hour later. Every TA sees these times in their test list.</small>
+            <div class="hr-grid" id="aiHours" role="group" aria-label="Test batch hours"></div>
+            <div class="hr-acts"><span class="hint" id="aiHoursN"></span><button class="mini" type="button" data-hp="even">Every 2 hours</button><button class="mini" type="button" data-hp="day">Daytime only</button><button class="mini mini--on" type="button" id="aiHoursSave" disabled>Save hours</button></div></div></div>
+          <div class="ai-mode ai-pick"><div><b>Practice answers in the half-price batch</b><small>Sir's default is <b>Always</b>: practice goes in the half-price batch every hour, on the hour (12, 1, 2, 3 … 11, am and pm), and comes back with a notification, usually within the hour. Choose Never to send it back in a minute or two at full price.</small><span class="ai-mode__n" id="aiPbN"></span></div>
+            <span class="seg" id="aiPb" role="group" aria-label="When practice goes to the batch"><button class="mini" type="button" data-pb="off">Never</button><button class="mini" type="button" data-pb="half">After 50% of the budget</button><button class="mini" type="button" data-pb="always">Always</button></span></div>
+          <div class="ai-batchbar" id="aiBatchBar"><span id="aiBatchSt">No tests waiting.</span><span class="ln-acts"><button class="mini" type="button" id="aiBatchNow">Check waiting answers now</button><button class="mini mini--ok" type="button" id="aiRelease" hidden>Release held marks</button></span></div>
+          <h4 class="ai-grp"><i>3</i>Approving tests<small>Who sees what, and when</small></h4>
+          <div class="ai-mode ai-pick ai-ret"><div><b>Return tests without approval</b><small><b>Off</b> (Sir's default): every test waits for the TA to approve it, and its marks come back to the TA to release. <b>Sure ones</b>: tests go straight into the next batch and every test the AI is sure about goes to the student by itself; only the doubtful ones wait for the TA. <b>Every test</b>: everything the AI marks goes to the student, sure or not. Turning it on also sends the tests already waiting for approval into the next batch, and gives students the ones already checked.</small><small class="ai-retN" id="aiRetN"></small></div>
+            <span class="seg" id="aiRet" role="group" aria-label="Return tests without approval"><button class="mini" type="button" data-rt="off">Off</button><button class="mini" type="button" data-rt="confident">Sure ones</button><button class="mini" type="button" data-rt="all">Every test</button></span></div>
+          <div class="ai-mode ai-mode--hold"><div><b>Hold test marks until you release them</b><small>Tests you approve stay hidden from students and parents. Release them all together when the whole class is done.</small></div><button class="sw" type="button" role="switch" aria-checked="false" id="aiHold" aria-label="Hold approved test marks"></button></div>
+          <div class="ai-mode ai-mode--un"><div><b>Tests sent to you unchecked</b><small>Only when the AI can't take a student's test: they've used this month's test, or the month's money is used up. They're first offered "Ask Sir Fazil for another test". This is how many a student may send to you unchecked each month; 0 turns it off. You mark them yourself, or press "Check with careful AI" on the paper (from your total).</small><span class="ai-mode__n" id="aiUnN"></span></div>
+            <div class="stepper"><button class="mini" type="button" data-un="-1" aria-label="One fewer">−</button><b id="aiUn">1</b><button class="mini" type="button" data-un="1" aria-label="One more">+</button></div></div>
+          <div class="ai-mode ai-mode--spot"><div><b>Spot checks of practice marks</b><small>Practice marks go straight to students. Out of every 100, the number you set here also comes to you at random under Papers, Spot checks: you agree, or give your own mark and the student is told. It shows how far the AI can be trusted.</small><span class="ai-mode__n" id="spotN"></span></div>
+            <div class="stepper"><button class="mini" type="button" data-spr="-1" aria-label="One fewer in every 100">−</button><b id="spotRate">5 in 100</b><button class="mini" type="button" data-spr="1" aria-label="One more in every 100">+</button></div></div>
+        </div>
+        <div class="ai-own"><div><b>Check a paper yourself</b><small>Pick a student, add the question and their answer, and choose standard, careful or best checking (best is for midterms and mocks). It's charged to your own total, never the student's, and waits in Papers for you.</small></div><span class="ai-own__b"><button class="btn" type="button" id="aiOwn">Check a paper</button><button class="btn btn--ghost" type="button" id="aiScan">Scan a class</button><button class="btn btn--ghost" type="button" id="aiClass">Whole class from files</button></span></div>
+        <h4 class="ai-grp ai-grp--out"><i>4</i>Limits and money<small>Checks per student, the safety ceiling and the month's budget</small></h4>
+        <div class="ai-set">
+          <div class="ai-set__i"><span>Practice checks per student, per month</span><div class="stepper"><button class="mini" data-ail="-1" type="button" aria-label="One check fewer">−</button><b id="aiLimit">5</b><button class="mini" data-ail="1" type="button" aria-label="One check more">+</button></div><small id="aiLimitNote">Students see "5 + 1": 5 practice checks and 1 test.</small></div>
+          <div class="ai-set__i"><span>Tests per student, per month</span><div class="stepper"><button class="mini" data-ait="-1" type="button" aria-label="One test fewer">−</button><b id="aiTests">1</b><button class="mini" data-ait="1" type="button" aria-label="One test more">+</button></div><small>After this, a student can send another test on the 1st of next month.</small></div>
+          <div class="ai-set__i" data-sir><span>Safety ceiling per student a month</span><div class="stepper"><button class="mini" data-air="-5" type="button" aria-label="Rs 5 less">−</button><b id="aiStuRs">Rs 75</b><button class="mini" data-air="5" type="button" aria-label="Rs 5 more">+</button></div><small id="aiStuNote">Split over the practice checks and tests.</small></div>
+          <form class="ai-set__i" id="aiBudgetF" data-sir><span>Monthly budget</span><div class="ai-budget"><label class="sr-only" for="aiBudget">Monthly budget in rupees</label><b>Rs</b><input id="aiBudget" type="number" inputmode="numeric" min="0" step="500" placeholder="No limit"><button class="mini mini--on" type="submit">Save</button></div><small>When this month's AI cost reaches it, new answers come to you to mark by hand. Leave empty for no limit.</small></form>
+        </div>
+      </div>
+      <div class="card ai-card bill" id="billCard" data-admin data-sir hidden data-tab="cost">
+        <div class="card__h"><h3>Your Claude account</h3><span class="sp hint" id="billAsOf"></span></div>
+        <p class="card__s">What you've loaded into the Claude account, what the checker has spent from it, and how long what's left should last. Worked out from Claude's own token counts at Rs <span id="billRate">300</span> to the dollar; your Claude bill is the final word.</p>
+        <div class="bill__top" id="billTop"></div>
+        <div class="bill__grid">
+          <div class="bill__box"><h4 class="sp-h">This month</h4><div id="billMonth"></div></div>
+          <div class="bill__box"><h4 class="sp-h">Last month</h4><div id="billLast"></div></div>
+        </div>
+        <h4 class="sp-h sp-h--sub">Money loaded into the account</h4>
+        <div id="billTopups"></div>
+        <form class="bill__add" id="billAdd"><label class="sr-only" for="billUsd">Amount in dollars</label><span class="bill__usd">$<input id="billUsd" type="number" inputmode="decimal" min="1" max="10000" step="0.01" placeholder="20" required></span><label class="sr-only" for="billAt">Date</label><input id="billAt" type="date"><label class="sr-only" for="billNote">Note</label><input id="billNote" maxlength="120" placeholder="Note (optional)"><button class="mini mini--on" type="submit">Add top-up</button></form>
+      </div>
+      <div class="card ai-card" id="aiCostCard" data-admin data-sir hidden data-tab="cost">
+        <div class="card__h"><h3>What AI checking costs</h3><span class="sp hint">This month, from Claude's own counts</span></div>
+        <p class="card__s">Every rupee the checker spent this month: by day, by kind of check, and by student. With Sir's defaults, practice is checked every hour and tests every 2 hours, all at half price.</p>
+        <div class="stats" id="aiKpi"></div>
+        <div class="grid2 an-two ai-two">
+          <div><h4 class="sp-h">AI checks per day</h4><div class="chart chart--sm" id="aiDaily"></div></div>
+          <div><h4 class="sp-h">What they cost</h4><div id="aiTask"></div></div>
+        </div>
+        <h4 class="sp-h sp-h--sub">What each kind of check really costs <small>this month, from Claude's own counts</small></h4>
+        <div id="aiKinds"></div>
+        <h4 class="sp-h sp-h--sub">Assignments <small>this month · paid from each student's own AI money; "Student practice" above includes them</small></h4>
+        <div id="aiAsg"></div>
+        <h4 class="sp-h sp-h--sub">Assistants' rechecks <small>this month, paid from your total</small></h4>
+        <div id="aiTa"></div>
+        <h4 class="sp-h">Students this month</h4>
+        <div id="aiStudents"></div>
+      </div>
+      <div class="card wk-card" id="wkCard" data-admin hidden data-tab="overview">
+        <div class="card__h"><h3>Weekly report</h3><span class="sp"><label class="sr-only" for="wkPick">Which week</label><select id="wkPick" class="wk-pick"></select></span></div>
+        <p class="card__s">Every Monday morning last week is saved and compared with the week before. All the weeks are kept, so you can look back over the whole year.</p>
+        <div class="stats wk-kpi" id="wkKpi"></div>
+        <div class="grid2 an-two">
+          <div><h4 class="sp-h">Average mark, week by week</h4><div class="chart chart--sm" id="wkAvg"></div></div>
+          <div><h4 class="sp-h">Answers marked, week by week</h4><div class="chart chart--sm" id="wkN"></div></div>
+        </div>
+        <div class="grid2 an-two">
+          <div><h4 class="sp-h">Campuses <small>average mark this week</small></h4><div id="wkCampus"></div></div>
+          <div><h4 class="sp-h">Kinds of task <small>average mark this week</small></h4><div id="wkTask"></div></div>
+        </div>
+        <div class="grid2 an-two">
+          <div><h4 class="sp-h">The class's most common mistakes</h4><div id="wkMist"></div></div>
+          <div><h4 class="sp-h">Biggest moves <small>test average, start to end of week</small></h4><div id="wkMoves"></div></div>
+        </div>
+      </div>
+      <div class="card rp-card" id="repCard" data-admin hidden data-tab="parents">
+        <div class="card__h"><h3>Progress reports to parents</h3><span class="sp"><span id="repState"></span></span></div>
+        <p class="card__s">Every few weeks each parent gets a report in figures: answers marked, average mark and the change, every test, class position, attendance, checks used, average by kind of task and the top 3 mistakes. The first one goes 4 weeks after a student joins (before the second renewal).</p>
+        <div class="ai-modes">
+          <div class="ai-mode" id="repOnBox"><div><b>Send progress reports</b><small>Built every morning at 9 am for the students who are due, and sent to every linked parent as a notification.</small></div><button class="sw" type="button" role="switch" aria-checked="true" id="repOn" aria-label="Send progress reports to parents"></button></div>
+          <div class="ai-mode ai-pick"><div><b>How often</b><small>Changing this applies from each student's next report.</small></div>
+            <span class="seg" id="repWeeks" role="group" aria-label="Every how many weeks"><button class="mini" type="button" data-w="2">2 weeks</button><button class="mini" type="button" data-w="3">3 weeks</button><button class="mini" type="button" data-w="4">4 weeks</button></span></div>
+        </div>
+        <div class="stats" id="repKpi"></div>
+        <div class="ai-own"><div><b>See a report now</b><small>What a student's report would say for the last few weeks, worked out now. Nothing is saved or sent.</small></div>
+          <form id="repPrevF" class="rp-prev"><input id="repPrevS" list="ownSL2" placeholder="Student ID, e.g. MFM-1024" autocomplete="off"><datalist id="ownSL2"></datalist><button class="btn" type="submit">Show</button></form></div>
+        <div id="repPrev"></div>
+      </div>
+      <div class="card ln-card" id="learnCard" data-admin hidden data-tab="ai">
+        <div class="card__h"><h3>What the checker has learned from you</h3><span class="sp hint" id="lnWait"></span></div>
+        <p class="card__s">When you change the AI's marks or review on a test and then approve it, the checker learns from it. A change only becomes a rule once you've made the same kind of change in <b>3 or more tests</b>, from <b>at least 2 different students</b>, in the last 3 months, and almost never the other way. Rules switch on by themselves; switch off any you don't agree with, or reword it. Your own approvals count, and those of any TA you switch on under Assistants (Trains the AI).</p>
+        <div class="stats" id="lnKpi"></div>
+        <div id="lnMonths"></div>
+        <h4 class="ln-h">Rules the checker follows</h4>
+        <div id="lnRules"></div>
+        <h4 class="ln-h">Building up <small>(not rules yet)</small></h4>
+        <div id="lnBuild"></div>
+      </div>
+      <div class="card" data-tab="queries">
+        <div class="card__h"><h3>Queries per day</h3><span class="sp hint" id="anDayNote"></span></div>
+        <div class="chart" id="anDaily"></div>
+      </div>
+      <div class="grid2 an-two" data-tab="queries">
+        <div class="card"><div class="card__h"><h3>When queries come in</h3></div><div class="chart chart--sm" id="anHours"></div><p class="hint" id="anPeak"></p></div>
+        <div class="card"><div class="card__h"><h3>By campus</h3></div><div id="anCamp"></div></div>
+      </div>
+      <div class="card" data-tab="queries">
+        <div class="card__h"><h3>How each assistant is doing</h3></div>
+        <p class="card__s">Ranked by a score out of 100: reply speed 35%, how many queries they answered 30%, how many became students 25%, and nothing left waiting over a day 10%. Each card says why.</p>
+        <div id="anTeam"></div>
+      </div>
+    </section>
+    <section class="pane" data-pane="queries">
+      <div class="card">
+        <div class="card__h"><h3>Queries from the website</h3><span class="sp"><button class="mini" id="csvQueries" type="button">Export CSV</button></span></div>
+        <p class="card__s" id="qIntro">Every registration form lands here. A campus's form goes to that campus's assistant, who checks the student is on their roster before making a login. "Online, directly with Sir" forms go to that campus's assistant and Sir; crash course forms go to the assistant with the fewest open queries.</p>
+        <div class="qtype" id="qType" role="group" aria-label="Show queries from"></div>
+        <div class="filters">
+          <select id="qStatus"><option value="open">Open</option><option value="verify">To check against my roster</option><option value="renew">Renewals to approve</option><option value="ai_ta">AI: needs a TA</option><option value="ai_wait">Waiting for the AI</option><option value="ai_ok">Approved by AI</option><option value="mail_failed">Email failed</option><option value="lead">New-student leads</option><option value="new">New</option><option value="contacted">Contacted</option><option value="enrolled">Enrolled</option><option value="closed">Closed</option><option value="all">All</option></select>
+          <select id="qCampus"><option value="">All campuses</option></select>
+          <select id="qOwner" data-admin><option value="">Every assistant</option></select>
+        </div>
+        <input class="search" id="qSearch" placeholder="Search name or phone…" type="search">
+        <div id="qHost"></div>
+      </div>
+    </section>
+
+    <!-- STUDENTS -->
+    <section class="pane" data-pane="students">
+      <nav class="an-tabs pg-tabs" data-tabs="students" role="tablist" aria-label="Students sections"><button type="button" role="tab" data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Students<small>Find and edit</small></span></button><button type="button" role="tab" data-tab="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add a student<small>New logins</small></span></button></nav>
+      <div class="card ext-card" data-tab="list" id="extCard">
+        <div class="card__h"><h3>Extend access</h3></div>
+        <p class="card__s">Give a whole group more days on the portal, for example before a paper. Locked students are opened again.</p>
+        <form id="fExt" class="grid3" novalidate>
+          <div class="fld"><label for="extCampus">Campus</label><select id="extCampus"></select></div>
+          <div class="fld"><label for="extSession">Exam session</label><select id="extSession"><option value="">Every session</option></select></div>
+          <div class="fld"><label for="extDays">Add days</label><input id="extDays" type="number" min="1" max="120" value="15"></div>
+          <div class="fld" style="grid-column:1/-1"><label for="extWhy">Reason <small>(students see it)</small></label><input id="extWhy" maxlength="120" placeholder="e.g. Paper on 15 April"></div>
+          <button class="btn" type="submit">Extend access</button>
+        </form>
+      </div>
+      <div class="card" data-tab="add">
+        <div class="card__h"><h3>Add a student</h3></div>
+        <p class="card__s">ID and password are made for you, and a parent login too (one per parent number, shared by brothers and sisters). Send them with one tap on WhatsApp; they're also emailed if you add an email.</p>
+        <form id="fStu" novalidate>
+          <input type="hidden" id="sQuery">
+          <div class="grid2">
+            <div class="fld"><label for="sName">Student name <span class="rq">*</span></label><input id="sName" autocomplete="off" required></div>
+            <div class="fld"><label for="sPhone">Student WhatsApp <span class="rq">*</span></label><input id="sPhone" type="tel" inputmode="tel" placeholder="03XX XXXXXXX" required></div>
+          </div>
+          <div class="grid3">
+            <div class="fld"><label for="sSyl">Syllabus <span class="rq">*</span></label><select id="sSyl" required><option value="2058">O Level 2058</option><option value="0493">IGCSE 0493</option></select></div>
+            <div class="fld"><label for="sCampus">Campus <span class="rq">*</span></label><select id="sCampus" required></select></div>
+            <div class="fld"><label for="sSession">Exam session</label><select id="sSession"><option>May/June 2027</option><option>Oct/Nov 2027</option><option>May/June 2028</option><option value="">Not decided</option></select></div>
+          </div>
+          <div class="grid2">
+            <div class="fld"><label for="sEmail">Student email <small>(optional)</small></label><input id="sEmail" type="email" inputmode="email" autocomplete="off"></div>
+            <div class="fld"><label for="sSchool">School</label><input id="sSchool" autocomplete="off"></div><div class="fld"><label for="sGr">GR / roll number</label><input id="sGr" autocomplete="off" maxlength="30"></div>
+          </div>
+          <div class="grid3">
+            <div class="fld"><label for="pName">Parent name</label><input id="pName" autocomplete="off"></div>
+            <div class="fld"><label for="pPhone">Parent phone <span class="rq">*</span> <small>(not the student's own number)</small></label><input id="pPhone" type="tel" inputmode="tel" placeholder="03XX XXXXXXX" required></div>
+            <div class="fld"><label for="pEmail">Parent email <small>(optional)</small></label><input id="pEmail" type="email" inputmode="email" autocomplete="off"></div>
+          </div>
+          <div class="fld"><label for="sNote">Private note</label><input id="sNote" placeholder="Fee paid Nov · Thursday batch"></div>
+          <button class="btn btn--wide" type="submit">Create the logins</button>
+          <div class="msg msg--bad" id="sErr" hidden></div>
+        </form>
+        <div id="sCred"></div>
+      </div>
+      <div class="card" data-tab="list">
+        <div class="card__h"><h3>Students</h3><span class="sp"><span class="pill" id="stuTotal"></span><button class="mini" id="csvStudents" type="button">Export CSV</button><button class="mini" id="csvResults" type="button">Results CSV</button></span></div>
+        <div class="filters">
+          <select id="stCampus"><option value="">All campuses</option></select>
+          <select id="stSyl"><option value="">All syllabi</option><option>2058</option><option>0493</option></select>
+          <select id="stSeen"><option value="">Everyone</option><option value="7">Signed in this week</option><option value="never">Never signed in</option><option value="unpaid">Not renewed this month</option><option value="feedue">Fee due</option></select>
+          <button class="mini mini--warn" id="stFeeBulk" type="button" title="Marks everyone in this list who is active as fee due">Mark these fee due</button>
+        </div>
+        <button class="br-banner" type="button" id="brBanner" hidden></button>
+        <input class="search" id="stSearch" placeholder="Search name, ID or phone…" type="search">
+        <div id="stHost"></div>
+      </div>
+    </section>
+
+    <!-- ATTENDANCE -->
+    <section class="pane" data-pane="attendance">
+      <div class="card">
+        <div class="card__h"><h3>Mark attendance</h3><span class="sp"><button class="mini" id="csvAtt" type="button">Month CSV</button></span></div>
+        <p class="card__s">Pick the campus and date, tap Present, Absent or Late for each student, then save. Every saved mark goes to the parent's portal (and their phone, if they turned alerts on). Changing a mark later sends them an update. Days nobody marks send nothing.</p>
+        <div class="grid2">
+          <div class="fld"><label for="aCampus">Campus</label><select id="aCampus"></select></div>
+          <div class="fld"><label for="aDate">Class date</label><input id="aDate" type="date"></div>
+        </div>
+        <div class="filters"><button class="mini" id="aAllP" type="button">Everyone present</button><button class="mini" id="aClear" type="button">Clear</button><span class="att-tally" id="aTally" aria-live="polite"></span></div>
+        <div id="aHost"></div>
+        <div class="savebar" id="aSave" hidden><span id="aSaveTxt">Unsaved changes</span><button class="btn" id="aSaveBtn" type="button">Save attendance</button></div>
+      </div>
+    </section>
+
+    <!-- PAPERS -->
+    <section class="pane" data-pane="papers">
+      <nav class="an-tabs pg-tabs" data-tabs="papers" role="tablist" aria-label="Papers sections"><button type="button" role="tab" data-tab="approve"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg><span>To approve<small>Papers checked by AI</small></span></button><button type="button" role="tab" data-tab="classes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg><span>Class tests<small>Scan, check, send</small></span></button><button type="button" role="tab" data-tab="mocks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Mocks<small>Open and manage</small></span></button><button type="button" role="tab" data-tab="ta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20c-.5-2.6-1.8-4.3-3.6-5"/></svg><span>TA rechecks<small>Sent to TAs</small></span></button><button type="button" role="tab" data-tab="asg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l1 2h3v16H5V5h3z"/><path d="m9 13 2 2 4-4"/></svg><span>Assignments<small>Results by campus</small></span></button></nav>
+      <div class="card asg-card" data-tab="asg"><div class="asg-host" data-asg></div></div>
+      <div class="card cl-card" id="clCard" data-upload hidden data-tab="classes">
+        <div class="card__h"><h3>Class tests</h3><span class="sp"><button class="mini mini--pro" type="button" id="clScan">Scan a class</button><button class="mini" type="button" id="clFiles">Upload files instead</button></span></div>
+        <p class="card__s" id="clIntro">Photograph each student's pages, type their student ID, then the next student. The AI checks the whole class together at half price. Approve each paper, then send the class its marks together: now, or at a date and time you set.</p>
+        <div id="clList"></div>
+      </div>
+      <div class="card mk-card" id="mkCard" data-admin hidden data-tab="mocks">
+        <div class="card__h"><h3>Mocks</h3><span class="sp"><button class="mini mini--pro" type="button" id="mkNew">Open a mock</button></span></div>
+        <p class="card__s">Open a mock for one campus or everyone. Its students see it in the AI checker and upload their answer once. The AI you choose checks it, from your own total, then it comes here for you to approve. With "hold" on, you release the whole mock's marks together.</p>
+        <div id="mkList"></div>
+      </div>
+      <div class="card ta-card" id="taCard" hidden data-tab="ta">
+        <div class="card__h"><h3 id="taT">Rechecks by TAs</h3><span class="sp"><button class="mini mini--pro" type="button" id="taSend" data-admin hidden>Send papers to a TA</button></span></div>
+        <p class="card__s" id="taS">Send AI-checked papers to a TA. They recheck them, change what's needed and approve, then send them to the students together, not one by one.</p>
+        <div id="taList"></div>
+      </div>
+      <div class="card gate-card" id="gateCard" data-tab="approve" hidden>
+        <div class="card__h"><h3>Tests from your students</h3><span class="sp"><button class="mini mini--ok" type="button" id="gateRel" hidden>Release batch</button></span></div>
+        <p class="card__s">Every test a student uploads waits here first. Approve the real ones and they're checked together in the next half-price batch. The AI's marks come back to you, not the student: edit or approve each one below, then release them to the students together.</p>
+        <div class="gate-sched" id="gateSched" hidden></div>
+        <div class="gate-steps" id="gateSteps"></div>
+        <div id="gateList"></div>
+      </div>
+      <div class="card" data-tab="approve">
+        <div class="card__h"><h3>Papers checked by AI</h3><span class="sp"><button class="mini mini--pro" type="button" id="pScan" data-upload hidden>Scan a class</button><button class="mini" type="button" id="pOwn" data-upload hidden>Check a paper yourself</button><button class="mini" type="button" id="pClass" data-upload hidden>Whole class from files</button></span></div>
+        <p class="card__s" id="pIntro">Answers wait here until they're approved: tests the AI has marked, and anything it wasn't sure about. Each test goes to the TA of the student's campus to approve. You're not notified for each one: you get one notification once 100 tests are waiting, and it clears as they're checked.</p>
+        <div class="filters">
+          <select id="pStatus"><option value="review">To review (all)</option><option value="awaiting_ta">Tests waiting for approval (before AI)</option><option value="ready">Checked, waiting for release</option><option value="mine">Sent to me to recheck</option><option value="ta">With a TA</option><option value="spot">Spot checks (AI practice marks)</option><option value="ai_done">AI-marked, to approve</option><option value="pending_review">Needs your marks</option><option value="approved">Approved</option><option value="returned">Returned</option><option value="incomplete">Sent back: missing question</option><option value="all">All</option></select>
+          <select id="pCampus"><option value="">All campuses</option></select>
+          <select id="pMock" data-admin hidden><option value="">Every paper</option></select>
+          <select id="pGroup" data-upload hidden><option value="">Every class test</option></select>
+        </div>
+        <div id="pHost"></div>
+      </div>
+    </section>
+
+    <!-- LECTURES (Sir) -->
+    <section class="pane" data-pane="lectures">
+      <nav class="an-tabs pg-tabs" data-tabs="lectures" role="tablist" aria-label="Lectures sections"><button type="button" role="tab" data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg><span>Lectures<small>All videos</small></span></button><button type="button" role="tab" data-tab="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add a lecture<small>Video, notes or assignment</small></span></button><button type="button" role="tab" data-tab="paste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4"/></svg><span>Paste many<small>A whole list at once</small></span></button><button type="button" role="tab" data-tab="feel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg><span>Understanding<small>Students' marks and remarks</small></span></button></nav>
+      <div class="card" data-tab="add">
+        <h3>Add a lecture</h3>
+        <p class="card__s">A recorded lecture (YouTube link), or a notes-only lesson for a class with no video: the notes Sir used and the classwork the students did. Either can carry notes and a classwork question. It appears in the portal for students of the ticked courses straight away.</p>
+        <form id="fLec" novalidate>
+          <input type="hidden" id="lId">
+          <div class="fld"><span class="lbl">This lesson is</span>
+            <span class="seg seg--big" id="lType" role="group" aria-label="Lesson type"><button class="mini mini--on" type="button" data-t="video">Video lecture</button><button class="mini" type="button" data-t="notes">Notes only (no video)</button><button class="mini" type="button" data-t="assignment">Assignment</button></span></div>
+          <div class="lasg" id="lAsg" hidden>
+            <p class="hint lasg__lead"><b>Assignment:</b> add the assignment file below (PDF or photos), its question and its marks. Students do it, photograph it and send it from the AI checker. Each student gets <b>one extra check</b> for it, so it doesn't use their monthly practice checks; it's paid from their own monthly AI money, and if that has run out it's still checked with the standard AI, so everyone gets marks. Answers are checked in the next half-price batch (every 2 hours). A day before it's due, students who haven't sent it get a reminder; once it's due, those who missed it <b>and their parents</b> are told, and it shows in the parents' progress report. You can give everyone, or one student, more time from its results. You see every student's result, by campus, under Analytics → Assignments.</p>
+            <div class="grid2">
+              <div class="fld"><label for="lDue">Due date <small class="muted">optional</small></label><input id="lDue" type="datetime-local"></div>
+              <div class="fld"><span class="lbl">After the due date</span><span class="seg" id="lLate" role="group" aria-label="After the due date"><button class="mini mini--on" type="button" data-v="late">Accept late (marked "Late")</button><button class="mini" type="button" data-v="close">Close it</button></span></div>
+            </div>
+            <div class="fld"><span class="lbl">Marks</span><span class="seg seg--big" id="lRel" role="group" aria-label="How marks reach students"><button class="mini mini--on" type="button" data-v="direct">Send to students straight after the AI checks</button><button class="mini" type="button" data-v="sir">Wait for my approval first</button></span></div>
+          </div>
+          <div class="fld"><span class="lbl">Courses <span class="rq">*</span> <small class="muted">Tick every course this lecture is for. Only students on a ticked course see it.</small></span>
+            <div class="checks" id="lCourses">
+              <label class="chk"><input type="checkbox" value="2058" checked>O Level 2058</label>
+              <label class="chk"><input type="checkbox" value="0493" checked>IGCSE 0493</label>
+              <button class="mini" type="button" id="lAll">Untick all</button></div></div>
+          <div class="grid2">
+            <div class="fld"><label for="lTopic">Topic <small class="muted">optional: students filter by it. Left empty, it goes under "Class activity".</small></label><input id="lTopic" list="lTopics" placeholder="e.g. Directed writing"><datalist id="lTopics"></datalist></div>
+            <div class="fld"><label for="lTitle">Title <span class="rq">*</span></label><input id="lTitle" placeholder="Summary: picking the content points"></div>
+          </div>
+          <div class="grid2" id="lYtBox">
+            <div class="fld"><label for="lYt">YouTube link <span class="rq">*</span></label><input id="lYt" placeholder="https://youtu.be/…" spellcheck="false" autocomplete="off"></div>
+            <div class="fld"><span class="lbl">On YouTube it is</span><span class="seg" id="lKind" role="group" aria-label="YouTube visibility"><button class="mini mini--on" type="button" data-k="unlisted">Unlisted</button><button class="mini" type="button" data-k="public">Public</button></span></div>
+          </div>
+          <div class="lchk" id="lCheck" hidden>
+            <div class="lchk__v"><div id="lProbe"></div></div>
+            <div class="lchk__m"><b id="lChkT">Checking the video…</b><span id="lChkS">Making sure it plays inside the portal for every student.</span>
+              <div class="fld"><label for="lMin">Length (minutes)</label><input id="lMin" type="number" min="1" max="600" inputmode="numeric"></div></div>
+          </div>
+          <div class="lnotes">
+            <div class="fld"><span class="lbl"><span id="lNotesLbl">Notes</span> <small class="muted">PDFs up to 50 MB each, or photos of any size (they're shrunk to a clear, light copy before upload). Students read them inside the portal.</small></span>
+              <label class="lnotes__add"><input type="file" id="lNotesF" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf" multiple><span>+ Add notes</span></label>
+              <ul class="lnotes__list" id="lNotesL"></ul></div>
+            <div class="fld"><label for="lCw"><span id="lCwLbl">Classwork</span> <small class="muted" id="lCwHelp">Optional. The question or task the students did in class. They get a <b>Check your classwork</b> button that sends their answer to the AI checker with this question (it uses one of their practice checks).</small></label>
+              <textarea id="lCw" rows="4" maxlength="6000" placeholder="e.g. Describe the events of the Battle of Badr. [10] Then: was the victory at Badr important for the early Muslims? Give reasons. [4]s."></textarea></div>
+            <div class="grid2" id="lCwMore" hidden>
+              <div class="fld"><label for="lCwT">Task type</label><select id="lCwT"></select></div>
+              <div class="fld"><label for="lCwM">Out of (marks)</label><input id="lCwM" type="number" min="1" max="100" inputmode="numeric" placeholder="e.g. 20"></div>
+            </div>
+          </div>
+          <p class="hint" id="lYtHint">Unlisted or public both work. Students never see the link: the portal plays it without YouTube's title, logo or share button, with their ID moving over the video. Keep <b>Allow embedding</b> on, and set the age restriction to <b>No, don't restrict</b> in YouTube Studio, or no student under or over 18 can play it inside any website.</p>
+          <div class="grid2"><button class="btn" type="submit" id="lSave">Save lecture</button><button class="btn btn--ghost" type="button" id="lCancel" hidden>Cancel edit</button></div>
+          <div class="msg msg--bad" id="lErr" hidden></div>
+        </form>
+      </div>
+      <div class="card" data-tab="paste">
+        <h3>Paste many lectures</h3>
+        <p class="card__s">Paste a list, one lecture per line: <b>Topic | Title | YouTube link | minutes</b>. You can add <b>| courses</b> (e.g. 2058,0493; both if left out) and <b>| public</b> or <b>| unlisted</b>. A JSON list from the YouTube helper works too. Check the preview, then save them all.</p>
+        <div class="fld"><label for="lPaste">The list</label><textarea id="lPaste" rows="9" spellcheck="false" placeholder="Qur&#39;anic passages | Passage 1: Al-Fatiha, themes and importance | https://youtu.be/AbCdEfGhIjK | 42&#10;Life of the Prophet | The Battle of Badr | https://youtu.be/XyZ12345678 | 35 | 2058"></textarea></div>
+        <div class="grid2"><button class="btn btn--ghost" type="button" id="lPasteGo">Preview</button><button class="btn" type="button" id="lPasteSave" disabled>Save all</button></div>
+        <div id="lPasteOut"></div>
+      </div>
+      <div class="card" data-tab="feel">
+        <div class="card__h"><h3>How well students understood</h3><span class="sp"><button class="mini" type="button" id="ufRe">Refresh</button></span></div>
+        <p class="card__s">After every lecture or class, students mark their own understanding out of 5 (1 Lost, 2 Shaky, 3 Okay, 4 Good, 5 Clear) and can leave a remark for you. Tap a lecture to read all of its remarks.</p>
+        <div class="stats act-kpi" id="ufKpi"></div>
+        <h4 class="ln-h">Lectures</h4>
+        <div class="seg uf-sort" id="ufSort" role="group" aria-label="Sort"><button class="mini mini--on" type="button" data-us="low">Lowest first</button><button class="mini" type="button" data-us="n">Most marks</button><button class="mini" type="button" data-us="order">Lecture order</button></div>
+        <div id="ufHost"></div>
+        <h4 class="ln-h">Latest remarks</h4>
+        <div id="ufRecent"></div>
+      </div>
+      <div class="card" data-tab="list">
+        <div class="card__h"><h3>Lectures</h3><span class="sp"><button class="mini mini--on" type="button" id="lRenum" hidden>Fix numbers</button> <select id="lFilter" class="mini"><option value="">All courses</option><option>2058</option><option>0493</option></select></span></div>
+        <div id="lHost"></div>
+      </div>
+    </section>
+
+    <!-- CRASH COURSES (Sir) -->
+    <section class="pane" data-pane="crash">
+      <nav class="an-tabs pg-tabs" data-tabs="crash" role="tablist" aria-label="Crash course sections"><button type="button" role="tab" data-tab="edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span>Crash course<small>Add or edit</small></span></button><button type="button" role="tab" data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>All crash courses<small>Dates and campuses</small></span></button></nav>
+      <div class="card" data-tab="edit">
+        <h3>Crash course</h3>
+        <p class="card__s">What you save here shows on the website's crash course card and page, and in Google, within about a minute.</p>
+        <form id="fCrash" novalidate>
+          <input type="hidden" id="cId">
+          <div class="grid2">
+            <div class="fld"><label for="cTitle">Title <span class="rq">*</span></label><input id="cTitle" placeholder="O Level Islamiyat 2058 crash course"></div>
+            <div class="fld"><label for="cStart">Starts on <span class="rq">*</span></label><input id="cStart" type="date"></div>
+          </div>
+          <div class="fld"><span class="lbl">Syllabi</span><div class="checks" id="cCodes">
+            <label class="chk"><input type="checkbox" value="2058">2058</label><label class="chk"><input type="checkbox" value="0493">0493</label></div></div>
+          <div class="fld"><span class="lbl">Campuses <span class="rq">*</span></span><div class="checks" id="cCampuses"></div>
+            <input id="cCampusX" placeholder="Another place, e.g. The Professionals Core, Johar (press Enter to add)"></div>
+          <div class="grid2">
+            <div class="fld"><label for="cNote">One-line note</label><input id="cNote" maxlength="200" placeholder="Evening batch, 3 days a week"></div>
+            <div class="fld"><span class="lbl">Show on the website</span><label class="chk" style="justify-self:start"><input type="checkbox" id="cPub" checked>Published</label></div>
+          </div>
+          <div class="grid2"><button class="btn" type="submit">Save crash course</button><button class="btn btn--ghost" type="button" id="cCancel" hidden>Cancel edit</button></div>
+          <div class="msg msg--bad" id="cErr" hidden></div>
+        </form>
+      </div>
+      <div class="card" data-tab="list"><h3>All crash courses</h3><p class="card__s">Past dates drop off the website on their own.</p><div id="cHost"></div></div>
+    </section>
+
+    <!-- ASSISTANTS (Sir) -->
+    <section class="pane" data-pane="team">
+      <nav class="an-tabs pg-tabs" data-tabs="team" role="tablist" aria-label="Assistants sections"><button type="button" role="tab" data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20c-.5-2.6-1.8-4.3-3.6-5"/></svg><span>Assistants<small>Switches and activity</small></span></button><button type="button" role="tab" data-tab="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add an assistant<small>New TA login</small></span></button></nav>
+      <div class="card" data-tab="add">
+        <h3>Add an assistant</h3>
+        <p class="card__s">Tick the campus or campuses they handle. They'll only ever see those campuses' students, queries, attendance and papers.</p>
+        <form id="fTa" novalidate>
+          <div class="grid3">
+            <div class="fld"><label for="tName">Name <span class="rq">*</span></label><input id="tName" autocomplete="off"></div>
+            <div class="fld"><label for="tPhone">WhatsApp <span class="rq">*</span></label><input id="tPhone" type="tel" inputmode="tel" placeholder="03XX XXXXXXX"></div>
+            <div class="fld"><label for="tEmail">Email</label><input id="tEmail" type="email" inputmode="email" autocomplete="off"></div>
+          </div>
+          <div class="fld"><span class="lbl">Campuses <span class="rq">*</span></span><div class="checks" id="tCampuses"></div></div>
+          <label class="chk" style="margin-bottom:14px"><input type="checkbox" id="tPapers" checked>Can see and approve their campuses' papers</label>
+          <button class="btn btn--wide" type="submit">Create assistant login</button>
+          <div class="msg msg--bad" id="tErr" hidden></div>
+        </form>
+        <div id="tCred"></div>
+      </div>
+      <div class="card" data-tab="list"><div class="card__h"><h3>Pending with each assistant</h3><span class="sp"><button class="mini" type="button" data-tpend-re>Refresh</button></span></div><p class="card__s">What is waiting on each assistant right now: registrations to verify, fee slips to check, other queries and tests to approve. The bar shows how much of their work they cleared in the last 7 days.</p><div id="tPend"></div></div>
+      <div class="card" data-tab="list"><h3>Assistants</h3><p class="card__s">Open queries, response time, attendance marked and papers reviewed over the last 7 days.</p><div id="tHost"></div></div>
+    </section>
+
+    <!-- CAMPUSES (Sir) -->
+    <section class="pane" data-pane="campuses">
+      <nav class="an-tabs pg-tabs" data-tabs="campuses" role="tablist" aria-label="Campuses sections"><button type="button" role="tab" data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V8l7-4 7 4v13"/><path d="M9 21v-5h6v5"/></svg><span>Campuses<small>Who covers each, settings</small></span></button><button type="button" role="tab" data-tab="codes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg><span>Campus codes<small>Join codes to share</small></span></button></nav>
+      <div class="card jc-card" id="jcCard" data-tab="codes">
+        <div class="card__h"><h3>Join codes</h3></div>
+        <p class="card__s">Each campus has its own code, and only works for that campus. Tap <b>Share with class</b> to copy a ready message for your class WhatsApp group: its link opens the form with your campus picked and the code filled in. Make a new code each term, or if one gets shared outside the class.</p>
+        <div id="jcList"></div>
+      </div>
+      <div class="card" data-admin data-tab="list">
+        <h3>Who covers each campus</h3>
+        <p class="card__s"><b class="cv-key cv-key--ok">Green</b> registrations and checking covered · <b class="cv-key cv-key--half">Amber</b> one job covered · <b class="cv-key cv-key--no">Red</b> no TA (its forms go to the least busy TA and you're told). Tap a TA to change their job, or add one.</p>
+        <div id="kCover" class="cv-grid"></div>
+      </div>
+      <div class="card" data-admin data-tab="list">
+        <h3>Campuses</h3>
+        <p class="card__s">Switch off <b>Papers to assistants</b> to stop a campus's assistants receiving and approving its AI-checked papers. You still get them all. An academy with several branches has each branch as its own campus, so each branch gets its own assistants, queries, attendance and papers: add one with <b>Branch of</b>.</p>
+        <div id="kHost"></div>
+        <form id="fCampus" class="grid3" novalidate style="margin-top:14px">
+          <div class="fld"><label for="kName">New campus</label><input id="kName" placeholder="Name"></div>
+          <div class="fld"><label for="kKind">Type</label><select id="kKind"><option value="evening">Evening coaching</option><option value="school">School</option><option value="online">Online academy</option></select></div>
+          <div class="fld"><label for="kArea">Area</label><input id="kArea" placeholder="e.g. Gulshan-e-Iqbal"></div>
+          <div class="fld"><label for="kBrand">Branch of <small>(optional)</small></label><input id="kBrand" list="kBrandL" placeholder="e.g. The Professionals Core"><datalist id="kBrandL"></datalist></div>
+          <button class="btn" type="submit">Add campus</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ACTIVITY (Sir) -->
+    <section class="pane" data-pane="engage">
+      <div class="card act-card" id="actCard" data-tab="activity">
+        <div class="card__h"><h3>Student activity</h3>
+          <span class="sp"><span class="seg" id="actRange" role="group" aria-label="Period"><button class="mini" type="button" data-ad="1">24 hours</button><button class="mini mini--on" type="button" data-ad="7">7 days</button><button class="mini" type="button" data-ad="30">30 days</button></span>
+          <button class="mini" id="csvAct" type="button">CSV</button></span></div>
+        <p class="card__s" id="actS">How long students spend on the website and portal, what they use, and who's doing the most. Time counts only while a student is signed in and actually using a page, never a tab left open.</p>
+        <div id="actHost"></div>
+      </div>
+    </section>
+    <section class="pane" data-pane="reviews">
+      <div class="card">
+        <div class="card__h"><h3>Reviews</h3>
+          <span class="sp"><span class="seg" id="rvSeg" role="group" aria-label="Show"><button class="mini mini--on" type="button" data-rs="pending">New <b data-rn="pending"></b></button><button class="mini" type="button" data-rs="approved">On the website <b data-rn="approved"></b></button><button class="mini" type="button" data-rs="hidden">Hidden <b data-rn="hidden"></b></button></span></span></div>
+        <p class="card__s">Reviews students and parents write on the website. Nothing appears on mohammadfazilmaniya.com/reviews until you approve it, and you can fix a typo first. Their WhatsApp number is only for you; it never shows on the site.</p>
+        <div id="rvHost"></div>
+      </div>
+    </section>
+    <section class="pane" data-pane="log">
+      <div class="card">
+        <div class="card__h"><h3>Activity</h3><span class="sp"><button class="mini" id="csvLog" type="button">Export CSV</button></span></div>
+        <p class="card__s">Every sign-in and every change, by whom and when.</p>
+        <div class="filters"><select id="gWho"><option value="">Everyone</option></select><select id="gWhat"><option value="">Everything</option><option value="signin">Sign-ins</option><option value="attendance">Attendance</option><option value="queries">Queries</option><option value="student">Students</option><option value="paper">Papers</option><option value="crash">Crash courses</option></select></div>
+        <div id="gHost" class="log"></div>
+        <div class="more"><button class="mini" id="gMore" type="button" hidden>Load more</button></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="mdl" id="mdl" role="dialog" aria-modal="true"><div class="mdl__b"><div class="mdl__h"><h3 id="mdlT"></h3><button class="ibtn" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="mdlB"></div></div></div>
+<div class="ask" id="ask" role="alertdialog" aria-modal="true" aria-labelledby="askT" aria-describedby="askX" hidden>
+  <form class="ask__b" id="askF" novalidate>
+    <span class="ask__ic" aria-hidden="true"></span>
+    <h3 id="askT"></h3>
+    <p id="askX"></p>
+    <div class="fld ask__w" id="askW" hidden><label for="askI"></label><input id="askI" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+    <div class="ask__a"><button class="btn btn--ghost" type="button" id="askNo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>Cancel</button><button class="btn" type="submit" id="askOk">Yes</button></div>
+  </form>
+</div>
+<div class="toast" id="toast" role="status"><i></i><span></span></div>
+
+<script src="/assets/js/config.js"></script>
+<script src="/assets/js/supabase.js"></script>
+<script src="/assets/js/app.js"></script>
+</body>
+</html>
