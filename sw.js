@@ -1,7 +1,7 @@
 /* Sir Fazil Maniya · admin panel service worker
    Makes the panel installable, keeps the shell (HTML, CSS, JS, fonts) for a fast start, shows push
    notifications and opens the right tab when one is tapped. Data from Supabase is NEVER cached. */
-const VERSION = "mfm-admin-2026-12-05b";
+const VERSION = "mfm-admin-2026-12-07a";
 const SHELL = ["/", "/assets/css/admin.css", "/assets/js/config.js", "/assets/js/supabase.js", "/assets/js/app.js", "/assets/js/theme.js", "/assets/img/mfm-mark.svg",
   "/assets/fonts/onest-latin-400-normal.woff2", "/assets/fonts/onest-latin-500-normal.woff2", "/assets/fonts/onest-latin-600-normal.woff2", "/assets/fonts/onest-latin-700-normal.woff2",
   "/assets/fonts/unbounded-latin-700-normal.woff2", "/assets/icons/icon-192.png"];
@@ -10,6 +10,7 @@ self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Prom
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return;     // Supabase calls go straight to the network
+  if (/^\/(auth|rest|storage|functions)\/v1\//.test(u.pathname)) return;     // ...and so do the ones forwarded through this domain (never cached)
   e.respondWith(fetch(e.request).then(r => { if (r.ok) { const c = r.clone(); caches.open(VERSION).then(x => x.put(e.request, c)); } return r; })
     .catch(() => caches.match(e.request, { ignoreSearch: true }).then(h => h || caches.match("/"))));
 });
