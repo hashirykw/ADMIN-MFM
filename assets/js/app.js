@@ -1651,13 +1651,13 @@
     ["p2q1", "Paper 2 · Q1 Hadiths"], ["p2a", "Paper 2 · part (a)"], ["p2b", "Paper 2 · part (b)"], ["p2full", "Paper 2 · whole question"], ["other", "Something else"]];
   const L_MAX = { p1q1: 8, p2q1: 8, p1a: 10, p2a: 10, p1b: 4, p2b: 4, p1full: 14, p2full: 14 };
   $("#lCwT").innerHTML = L_TASKS.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
-  let LNOTES = [], LNEW = [], LGONE = [];
+  let LNOTES = [], LNEW = [], LGONE = [], LPQ = [];
   const lType = () => (document.querySelector("#lType .mini--on") || {}).dataset?.t || "video";
   function setType(t) {
     $$("#lType .mini").forEach(b => b.classList.toggle("mini--on", b.dataset.t === t));
     const notes = t !== "video", asg = t === "assignment";
     $("#lYtBox").hidden = notes; $("#lYtHint").hidden = notes; if (notes) $("#lCheck").hidden = true; else if ($("#lYt").value.trim()) probe();
-    $("#lAsg").hidden = !asg; $("#lParts").hidden = !asg || !!$("#lId").value;
+    $("#lAsg").hidden = !asg; $("#lParts").hidden = !asg || !!$("#lId").value; $("#lCw").closest(".fld").hidden = asg && LPQ.length > 0;
     $("#lNotesLbl").textContent = asg ? "Assignment file" : "Notes";
     $("#lCwLbl").innerHTML = asg ? 'Assignment question <span class="rq">*</span>' : "Classwork";
     $("#lCwHelp").innerHTML = asg ? "What the students must do. The AI marks their answer against this question, the task type and the marks below." : 'Optional. The question or task the students did in class. They get a <b>Check your classwork</b> button that sends their answer to the AI checker with this question (it uses one of their practice checks).';
@@ -1719,9 +1719,28 @@
   }
   $("#lNotesL").addEventListener("click", e => { const b = e.target.closest("[data-nrm]"); if (!b) return; const k = b.dataset.nrm, i = +k.slice(1);
     if (k[0] === "o") LGONE.push(...LNOTES.splice(i, 1)); else LNEW.splice(i, 1); drawNotes(); });
-  const cwMore = () => { $("#lCwMore").hidden = !$("#lCw").value.trim() && lType() !== "assignment"; };
+  const cwMore = () => { const asg = lType() === "assignment"; $("#lCwMore").hidden = asg ? LPQ.length > 0 : !$("#lCw").value.trim(); };
   $("#lCw").addEventListener("input", cwMore);
   $("#lCwT").addEventListener("change", () => { const m = L_MAX[$("#lCwT").value]; if (m && !$("#lCwM").value) $("#lCwM").value = m; });
+  /* ---- an assignment with any number of Part A (10) and Part B (4) questions, plus marks for sending on time ---- */
+  const lpName = (L, i) => { const x = L[i]; if (x.label.trim()) return x.label.trim(); const n = L.slice(0, i + 1).filter(y => y.k === x.k).length, all = L.filter(y => y.k === x.k).length;
+    return "Part " + x.k + (all > 1 ? " " + n : ""); };
+  function drawLp() {
+    $("#lpList").innerHTML = LPQ.map((x, i) => `<li class="lpq lpq--${x.k.toLowerCase()}" data-lpi="${i}"><span class="lpq__k">${x.k === "A" ? "A · 10" : "B · 4"}</span>
+      <div class="lpq__f"><input data-lpf="label" maxlength="40" value="${esc(x.label)}" placeholder="Name, e.g. Q7 (${x.k.toLowerCase()})" aria-label="Name of this question"><textarea data-lpf="q" maxlength="3000" placeholder="${x.k === "A" ? "e.g. Write a detailed account of the lives of Hazrat Hamza and Hazrat Khalid ibn Walid. [10]" : "e.g. How can Muslims show loyalty in their everyday lives? [4]"}" aria-label="Question">${esc(x.q)}</textarea></div>
+      <button class="mini" type="button" data-lprm="${i}" aria-label="Remove ${esc(lpName(LPQ, i))}">Remove</button></li>`).join("");
+    lpTotal(); $("#lCw").closest(".fld").hidden = LPQ.length > 0 && lType() === "assignment"; cwMore();
+  }
+  function lpTotal() {
+    const a = LPQ.filter(x => x.k === "A").length, b = LPQ.filter(x => x.k === "B").length, on = Math.max(0, Math.round(+$("#lpOn").value || 0)), tot = a * 10 + b * 4 + on;
+    $("#lpTot").innerHTML = LPQ.length ? `${[a ? `${a} Part A × 10` : "", b ? `${b} Part B × 4` : "", on ? `${on} on time` : ""].filter(Boolean).join(" + ")} = <b>${tot} marks</b><small>The ${on} on-time ${on === 1 ? "mark is" : "marks are"} given when every part is sent before the due date.</small>` : "";
+  }
+  $("#lParts").addEventListener("click", e => {
+    const ad = e.target.closest("[data-lpadd]"), rm = e.target.closest("[data-lprm]");
+    if (ad) { if (LPQ.length >= 12) return toast("12 questions is the most for one assignment", 1); LPQ.push({ k: ad.dataset.lpadd, label: "", q: "" }); drawLp(); const t = $$("#lpList textarea"); t[t.length - 1].focus(); }
+    if (rm) { LPQ.splice(+rm.dataset.lprm, 1); drawLp(); }
+  });
+  $("#lParts").addEventListener("input", e => { const f = e.target.dataset.lpf, li = e.target.closest("[data-lpi]"); if (f && li) LPQ[+li.dataset.lpi][f] = e.target.value; if (e.target.id === "lpOn") lpTotal(); });
 
   /* the pasted video is tried in a small player exactly the way the portal plays it (youtube-nocookie,
      nobody signed in), so a video that is private, removed, not embeddable or age-restricted is caught
@@ -1763,7 +1782,7 @@
   $("#lYt").addEventListener("paste", () => setTimeout(probe, 30));
   function lReset() {
     $("#fLec").reset(); $("#lId").value = ""; $("#lCancel").hidden = true; setKind("unlisted"); $("#lAll").textContent = "Untick all";
-    LNOTES = []; LNEW = []; LGONE = []; drawNotes(); segPick("lLate", "late"); segPick("lRel", "direct"); setType("video");
+    LNOTES = []; LNEW = []; LGONE = []; drawNotes(); LPQ = []; drawLp(); segPick("lLate", "late"); segPick("lRel", "direct"); setType("video");
     document.querySelectorAll("#lCourses input").forEach(i => i.checked = true);
     $("#lCheck").hidden = true; lProbeId = ""; lPlayable = null; if (lProbe) { try { lProbe.destroy(); } catch (e) {} lProbe = null; }
   }
@@ -1775,14 +1794,12 @@
     if (!$("#lTopic").value.trim()) $("#lTopic").value = "Class activity";
     if (kind === "video" && !id) return showErr(err, "That doesn't look like a YouTube link.");
     if (kind === "notes" && !LNOTES.length && !LNEW.length && !cw) return showErr(err, "Add the notes or the classwork question for this class.");
-    if (kind === "assignment" && !cw) return showErr(err, "Write the assignment question, so the AI knows what it is marking.");
-    if (kind === "assignment" && !(Number($("#lCwM").value) >= 1)) return showErr(err, "Give the marks it is out of.");
+    const useSet = kind === "assignment" && !$("#lId").value && LPQ.length > 0;
+    if (useSet) { const bad = LPQ.findIndex(x => !x.q.trim()); if (bad >= 0) return showErr(err, `Write the question for ${lpName(LPQ, bad)}.`); }
+    if (kind === "assignment" && !useSet && !cw) return showErr(err, "Write the assignment question, or add Part A / Part B questions below.");
+    if (kind === "assignment" && !useSet && !(Number($("#lCwM").value) >= 1)) return showErr(err, "Give the marks it is out of.");
     if (kind === "assignment" && $("#lDue").value && new Date($("#lDue").value) < new Date() && !$("#lId").value && !(await ask({ title: "The due date has already passed", text: segVal("lLate") === "close" ? "Students won't be able to send it at all. Save anyway?" : "Every answer will be marked Late. Save anyway?", ok: "Save anyway" }))) return;
-    if (cw && !$("#lCwT").value) return showErr(err, kind === "assignment" ? "Choose the task type, so the AI marks it against the right mark scheme." : "Choose the classwork task, so the AI marks it against the right mark scheme.");
-    // Part A + Part B (+ a second Part B): saved as linked assignments, one per part, marked separately
-    const pbs = kind === "assignment" && !$("#lId").value ? [$("#lPb").value.trim(), $("#lPb2").value.trim()] : ["", ""];
-    if (!pbs[0] && pbs[1]) return showErr(err, "Fill in the first Part B before the second one.");
-    if (pbs[0] && !/^p[12](a|q1)$|^other$/.test($("#lCwT").value)) return showErr(err, "With a Part B, choose part (a) as the task type for the question above (Part A).");
+    if (cw && !useSet && !$("#lCwT").value) return showErr(err, kind === "assignment" ? "Choose the task type, so the AI marks it against the right mark scheme." : "Choose the classwork task, so the AI marks it against the right mark scheme.");
     if (kind === "video" && lPlayable === false && !(await ask({ title: "This video won't play for students", text: "YouTube refused to play it inside the portal. Save it anyway and fix it in YouTube Studio later?", ok: "Save anyway" }))) return;
     showErr(err, "");
     const save = $("#lSave"); save.disabled = true; const was = save.textContent;
@@ -1809,11 +1826,13 @@
       late_ok: segVal("lLate") !== "close", release: kind === "assignment" ? segVal("lRel") || "direct" : "direct" };
     const sort0 = LROWS.reduce((m, x) => Math.max(m, x.sort || 0), 0) + 1;
     let ins = [{ ...row, id: lid, sort: sort0, created_by: ME.id }];
-    if (pbs[0]) {
-      const head = row.title.replace(/\s*·\s*Part A$/i, ""), bTask = /^p2/.test(row.cw_task) ? "p2b" : "p1b";
-      ins = [{ ...ins[0], title: head + " · Part A", set_id: lid, part: "A" }];
-      pbs.forEach((q, i) => { if (q) ins.push({ ...row, id: crypto.randomUUID(), title: head + " · Part B" + (i ? " (2)" : ""), notes: [], classwork: q, cw_task: bTask, cw_max: 4,
-        set_id: lid, part: i ? "B2" : "B", sort: sort0 + i + 1, created_by: ME.id }); });
+    if (useSet) {
+      // one assignment, many questions: each Part A / Part B is its own row (sent and marked on its own), linked by set_id;
+      // the first row carries the files, the heading's notification and the marks for sending on time
+      const head = row.title, pp = $("#lpPaper").value, on = Math.max(0, Math.min(20, Math.round(+$("#lpOn").value || 0)));
+      ins = LPQ.map((x, i) => ({ ...row, id: i ? crypto.randomUUID() : lid, title: head + " · " + lpName(LPQ, i), set_title: head, set_id: lid,
+        part: x.k + (LPQ.slice(0, i + 1).filter(y => y.k === x.k).length), classwork: x.q.trim(), cw_task: pp + (x.k === "A" ? "a" : "b"),
+        cw_max: x.k === "A" ? 10 : 4, notes: i ? [] : notes, ontime_marks: i ? null : on, sort: sort0 + i, created_by: ME.id }));
     }
     const { error } = $("#lId").value ? await sb.from("lectures").update(row).eq("id", lid) : await sb.from("lectures").insert(ins);
     save.disabled = false;

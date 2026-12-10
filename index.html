@@ -462,9 +462,14 @@
               <div class="fld"><label for="lCwM">Out of (marks)</label><input id="lCwM" type="number" min="1" max="100" inputmode="numeric" placeholder="e.g. 20"></div>
             </div>
             <div class="lparts" id="lParts" hidden>
-              <p class="hint">The question above is <b>Part A</b>. Add <b>Part B</b>, and a second Part B if the question has one. Each part is sent and marked on its own (Part A up to 3–3.5 pages, Part B one page), and students get one notification for the whole question.</p>
-              <div class="fld"><label for="lPb">Part B question <small class="muted">out of 4</small></label><textarea id="lPb" rows="3" maxlength="3000" placeholder="e.g. Was the victory at Badr important for the early Muslims? Give reasons."></textarea></div>
-              <div class="fld"><label for="lPb2">Second Part B <small class="muted">optional, out of 4</small></label><textarea id="lPb2" rows="3" maxlength="3000"></textarea></div>
+              <div class="lparts__h"><b>Questions in this assignment</b><small>Add as many Part A (10 marks) and Part B (4 marks) questions as you want. Each one is sent and marked on its own; students get one notification for the whole assignment. Leave this empty for a single question (the box above).</small></div>
+              <div class="grid2">
+                <div class="fld"><label for="lpPaper">Paper</label><select id="lpPaper"><option value="p1">Paper 1</option><option value="p2">Paper 2</option></select></div>
+                <div class="fld"><label for="lpOn">Marks for sending on time</label><input id="lpOn" type="number" min="0" max="20" step="1" inputmode="numeric" value="2"></div>
+              </div>
+              <ol class="lparts__l" id="lpList"></ol>
+              <div class="lparts__add"><button class="btn btn--ghost" type="button" data-lpadd="A">+ Part A · 10</button><button class="btn btn--ghost" type="button" data-lpadd="B">+ Part B · 4</button></div>
+              <p class="lparts__tot" id="lpTot"></p>
             </div>
           </div>
           <p class="hint" id="lYtHint">Unlisted or public both work. Students never see the link: the portal plays it without YouTube's title, logo or share button, with their ID moving over the video. Keep <b>Allow embedding</b> on, and set the age restriction to <b>No, don't restrict</b> in YouTube Studio, or no student under or over 18 can play it inside any website.</p>
