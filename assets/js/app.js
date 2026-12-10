@@ -1657,7 +1657,7 @@
     $$("#lType .mini").forEach(b => b.classList.toggle("mini--on", b.dataset.t === t));
     const notes = t !== "video", asg = t === "assignment";
     $("#lYtBox").hidden = notes; $("#lYtHint").hidden = notes; if (notes) $("#lCheck").hidden = true; else if ($("#lYt").value.trim()) probe();
-    $("#lAsg").hidden = !asg;
+    $("#lAsg").hidden = !asg; $("#lParts").hidden = !asg || !!$("#lId").value;
     $("#lNotesLbl").textContent = asg ? "Assignment file" : "Notes";
     $("#lCwLbl").innerHTML = asg ? 'Assignment question <span class="rq">*</span>' : "Classwork";
     $("#lCwHelp").innerHTML = asg ? "What the students must do. The AI marks their answer against this question, the task type and the marks below." : 'Optional. The question or task the students did in class. They get a <b>Check your classwork</b> button that sends their answer to the AI checker with this question (it uses one of their practice checks).';
@@ -1779,6 +1779,10 @@
     if (kind === "assignment" && !(Number($("#lCwM").value) >= 1)) return showErr(err, "Give the marks it is out of.");
     if (kind === "assignment" && $("#lDue").value && new Date($("#lDue").value) < new Date() && !$("#lId").value && !(await ask({ title: "The due date has already passed", text: segVal("lLate") === "close" ? "Students won't be able to send it at all. Save anyway?" : "Every answer will be marked Late. Save anyway?", ok: "Save anyway" }))) return;
     if (cw && !$("#lCwT").value) return showErr(err, kind === "assignment" ? "Choose the task type, so the AI marks it against the right mark scheme." : "Choose the classwork task, so the AI marks it against the right mark scheme.");
+    // Part A + Part B (+ a second Part B): saved as linked assignments, one per part, marked separately
+    const pbs = kind === "assignment" && !$("#lId").value ? [$("#lPb").value.trim(), $("#lPb2").value.trim()] : ["", ""];
+    if (!pbs[0] && pbs[1]) return showErr(err, "Fill in the first Part B before the second one.");
+    if (pbs[0] && !/^p[12](a|q1)$|^other$/.test($("#lCwT").value)) return showErr(err, "With a Part B, choose part (a) as the task type for the question above (Part A).");
     if (kind === "video" && lPlayable === false && !(await ask({ title: "This video won't play for students", text: "YouTube refused to play it inside the portal. Save it anyway and fix it in YouTube Studio later?", ok: "Save anyway" }))) return;
     showErr(err, "");
     const save = $("#lSave"); save.disabled = true; const was = save.textContent;
@@ -1803,7 +1807,15 @@
       cw_task: cw ? $("#lCwT").value : null, cw_max: cw ? Number($("#lCwM").value) || null : null,
       due_at: kind === "assignment" && $("#lDue").value ? new Date($("#lDue").value).toISOString() : null,
       late_ok: segVal("lLate") !== "close", release: kind === "assignment" ? segVal("lRel") || "direct" : "direct" };
-    const { error } = $("#lId").value ? await sb.from("lectures").update(row).eq("id", lid) : await sb.from("lectures").insert({ ...row, id: lid, sort: LROWS.reduce((m, x) => Math.max(m, x.sort || 0), 0) + 1, created_by: ME.id });
+    const sort0 = LROWS.reduce((m, x) => Math.max(m, x.sort || 0), 0) + 1;
+    let ins = [{ ...row, id: lid, sort: sort0, created_by: ME.id }];
+    if (pbs[0]) {
+      const head = row.title.replace(/\s*·\s*Part A$/i, ""), bTask = /^p2/.test(row.cw_task) ? "p2b" : "p1b";
+      ins = [{ ...ins[0], title: head + " · Part A", set_id: lid, part: "A" }];
+      pbs.forEach((q, i) => { if (q) ins.push({ ...row, id: crypto.randomUUID(), title: head + " · Part B" + (i ? " (2)" : ""), notes: [], classwork: q, cw_task: bTask, cw_max: 4,
+        set_id: lid, part: i ? "B2" : "B", sort: sort0 + i + 1, created_by: ME.id }); });
+    }
+    const { error } = $("#lId").value ? await sb.from("lectures").update(row).eq("id", lid) : await sb.from("lectures").insert(ins);
     save.disabled = false;
     if (error) return showErr(err, error.message);
     if (LGONE.length) await sb.storage.from("notes").remove(LGONE.map(n => n.path));
@@ -2833,7 +2845,8 @@
     pickSeg($("#aiModelPractice"), a.model_practice || "careful"); pickSeg($("#aiModelTest"), a.model_test || "careful");
     const lim = a.limit_default, tl = a.test_limit ?? 1, val = +a.check_value || 10;
     $("#aiTests").textContent = tl; $("#aiStuRs").textContent = "Rs " + srs;
-    $("#aiLimitNote").textContent = `Students see "${lim} + ${tl}": ${lim} practice ${lim === 1 ? "check" : "checks"} and ${tl} ${tl === 1 ? "test" : "tests"}.`;
+    $("#aiLimitNote").textContent = lim ? `Students see "${lim} + ${tl}": ${lim} practice ${lim === 1 ? "check" : "checks"} and ${tl} ${tl === 1 ? "test" : "tests"}.`
+      : `0: students only get the practice checks you give them below. Assignments and tests don't use them.`;
     $("#aiStuNote").textContent = `All six checks cost about Rs 30 in the half-price batches, or Rs 51 straight away. Keep this at Rs 60 or more so every check stays careful.`;
     $(".ai-mode--rush").classList.toggle("ai-mode--on", !!a.direct);
     $("#aiDirectN").textContent = a.direct_month ? `${a.direct_month} ${a.direct_month === 1 ? "test" : "tests"} sent straight to students this month` : "";
@@ -2952,6 +2965,40 @@
     toast(def ? `${x.name} is back to ${AI.limit_default} checks` : `${x.name} now has ${data.limit} practice checks this month`); loadAi();
   };
   $("#aiCard").addEventListener("click", aiCardClick); $("#aiCostCard").addEventListener("click", aiCardClick);
+  /* ---------- give practice checks: one student, a campus, a course or everyone (this month) ---------- */
+  let AG_N = 3, AG_SC = "student";
+  async function agStudents() {
+    if (!SIR_STU) {
+      const { data } = await sb.from("students").select("id, syllabus, campus_id, p:profiles!students_id_fkey(login_id, full_name, status)").limit(3000);
+      const mine = isAdmin() ? null : new Set(CAMPUSES.filter(c => MYCAMPUS.includes(c.id) && c.papers_to_assistants).map(c => c.id));
+      SIR_STU = (data || []).filter(r => r.p && r.p.status === "active" && (!mine || mine.has(r.campus_id))).sort((x, y) => x.p.full_name.localeCompare(y.p.full_name));
+    }
+    $("#agStuL").innerHTML = SIR_STU.map(r => `<option value="${esc(r.p.login_id)}">${esc(r.p.full_name)}</option>`).join("");
+  }
+  function agScope(sc) {
+    AG_SC = sc; $$("#agScope [data-sc]").forEach(b => { b.classList.toggle("mini--on", b.dataset.sc === sc); b.setAttribute("aria-pressed", b.dataset.sc === sc ? "true" : "false"); });
+    $("#agStuF").hidden = sc !== "student"; $("#agCampF").hidden = sc !== "campus"; $("#agCourseF").hidden = sc !== "course";
+    if (sc === "campus") $("#agCamp").innerHTML = CAMPUSES.filter(c => c.active && (isAdmin() || MYCAMPUS.includes(c.id))).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
+    if (sc === "student") agStudents();
+  }
+  $("#agScope").addEventListener("click", e => { const b = e.target.closest("[data-sc]"); if (b) agScope(b.dataset.sc); });
+  $("#agStu").addEventListener("focus", agStudents, { once: true });
+  $("#aiGrant").addEventListener("click", e => { const b = e.target.closest("[data-agn]"); if (!b) return; AG_N = Math.max(1, Math.min(10, AG_N + +b.dataset.agn)); $("#agN").textContent = AG_N; });
+  $("#agGo").addEventListener("click", async () => {
+    const args = { p_n: AG_N, p_scope: AG_SC }; let who = "";
+    if (AG_SC === "student") {
+      const v = $("#agStu").value.trim().toLowerCase(); await agStudents();
+      const x = SIR_STU.find(r => r.p.login_id.toLowerCase() === v) || SIR_STU.find(r => r.p.full_name.toLowerCase() === v);
+      if (!x) return toast("Pick a student from the list", 1); args.p_student = x.id; who = x.p.full_name;
+    } else if (AG_SC === "campus") { args.p_campus = $("#agCamp").value; if (!args.p_campus) return toast("Choose a campus", 1); who = "every student at " + $("#agCamp").selectedOptions[0].textContent; }
+    else if (AG_SC === "course") { args.p_course = $("#agCourse").value; who = "every " + $("#agCourse").selectedOptions[0].textContent + " student"; }
+    else who = "every student";
+    if (AG_SC !== "student" && !(await ask({ title: `Give ${AG_N} practice ${AG_N === 1 ? "check" : "checks"} to ${who}?`, text: "For this month. Each student is told they can send their own practice questions. A careful check costs about Rs 5–10 in the batch.", ok: "Give checks" }))) return;
+    const b = $("#agGo"); b.disabled = true;
+    const { data, error } = await sb.rpc("ai_grant_checks", args); b.disabled = false;
+    if (error || !data || !data.ok) return data && data.reason === "sir_only" ? toast("Only Sir can give checks to a course or everyone", 1) : aiRefused(data || {});
+    toast(`${AG_N} ${AG_N === 1 ? "check" : "checks"} given to ${data.students} ${data.students === 1 ? "student" : "students"}`); $("#agStu").value = ""; loadAi();
+  });
   $("#aiBudgetF").addEventListener("submit", async e => {
     e.preventDefault();
     const v = Math.max(0, Math.round(+$("#aiBudget").value || 0));

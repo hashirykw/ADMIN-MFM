@@ -180,7 +180,7 @@
           <h4 class="ai-grp"><i>3</i>Approving tests<small>Who sees what, and when</small></h4>
           <div class="ai-mode ai-pick ai-ret"><div><b>Return tests without approval</b><small><b>Off</b> (Sir's default): every test waits for the TA to approve it, and its marks come back to the TA to release. <b>Sure ones</b>: tests go straight into the next batch and every test the AI is sure about goes to the student by itself; only the doubtful ones wait for the TA. <b>Every test</b>: everything the AI marks goes to the student, sure or not. Turning it on also sends the tests already waiting for approval into the next batch, and gives students the ones already checked.</small><small class="ai-retN" id="aiRetN"></small></div>
             <span class="seg" id="aiRet" role="group" aria-label="Return tests without approval"><button class="mini" type="button" data-rt="off">Off</button><button class="mini" type="button" data-rt="confident">Sure ones</button><button class="mini" type="button" data-rt="all">Every test</button></span></div>
-          <div class="ai-mode ai-mode--hold"><div><b>Hold test marks until you release them</b><small>Tests you approve stay hidden from students and parents. Release them all together when the whole class is done.</small></div><button class="sw" type="button" role="switch" aria-checked="false" id="aiHold" aria-label="Hold approved test marks"></button></div>
+          <div class="ai-mode ai-mode--hold"><div><b>Release marks in a batch</b><small>Off: marks go to the student as soon as you or the TA approve them. On: approved tests, practice answers and assignments stay hidden until you or the campus TA release them, all campuses together or one campus at a time.</small></div><button class="sw" type="button" role="switch" aria-checked="false" id="aiHold" aria-label="Hold approved test marks"></button></div>
           <div class="ai-mode ai-mode--un"><div><b>Tests sent to you unchecked</b><small>Only when the AI can't take a student's test: they've used this month's test, or the month's money is used up. They're first offered "Ask Sir Fazil for another test". This is how many a student may send to you unchecked each month; 0 turns it off. You mark them yourself, or press "Check with careful AI" on the paper (from your total).</small><span class="ai-mode__n" id="aiUnN"></span></div>
             <div class="stepper"><button class="mini" type="button" data-un="-1" aria-label="One fewer">−</button><b id="aiUn">1</b><button class="mini" type="button" data-un="1" aria-label="One more">+</button></div></div>
           <div class="ai-mode ai-mode--spot"><div><b>Spot checks of practice marks</b><small>Practice marks go straight to students. Out of every 100, the number you set here also comes to you at random under Papers, Spot checks: you agree, or give your own mark and the student is told. It shows how far the AI can be trusted.</small><span class="ai-mode__n" id="spotN"></span></div>
@@ -193,6 +193,17 @@
           <div class="ai-set__i"><span>Tests per student, per month</span><div class="stepper"><button class="mini" data-ait="-1" type="button" aria-label="One test fewer">−</button><b id="aiTests">1</b><button class="mini" data-ait="1" type="button" aria-label="One test more">+</button></div><small>After this, a student can send another test on the 1st of next month.</small></div>
           <div class="ai-set__i" data-sir><span>Safety ceiling per student a month</span><div class="stepper"><button class="mini" data-air="-5" type="button" aria-label="Rs 5 less">−</button><b id="aiStuRs">Rs 75</b><button class="mini" data-air="5" type="button" aria-label="Rs 5 more">+</button></div><small id="aiStuNote">Split over the practice checks and tests.</small></div>
           <form class="ai-set__i" id="aiBudgetF" data-sir><span>Monthly budget</span><div class="ai-budget"><label class="sr-only" for="aiBudget">Monthly budget in rupees</label><b>Rs</b><input id="aiBudget" type="number" inputmode="numeric" min="0" step="500" placeholder="No limit"><button class="mini mini--on" type="submit">Save</button></div><small>When this month's AI cost reaches it, new answers come to you to mark by hand. Leave empty for no limit.</small></form>
+        </div>
+        <div class="ai-grant" id="aiGrant">
+          <div class="ai-grant__h"><b>Give practice checks</b><small>Students with checks can send their own practice questions from the AI checker: the question written at the top, the answer below it, up to 5 photos or a PDF. Checks you give count for this month, and each student is told.</small></div>
+          <span class="seg" id="agScope" role="group" aria-label="Who gets the checks"><button class="mini mini--on" type="button" data-sc="student" aria-pressed="true">One student</button><button class="mini" type="button" data-sc="campus" aria-pressed="false">A campus</button><button class="mini" type="button" data-sc="course" aria-pressed="false" data-sir>A course</button><button class="mini" type="button" data-sc="all" aria-pressed="false" data-sir>Everyone</button></span>
+          <div class="ai-grant__f">
+            <div class="fld" id="agStuF"><label for="agStu">Student</label><input id="agStu" list="agStuL" placeholder="Type a name or ID, e.g. MFM-1024" autocomplete="off"><datalist id="agStuL"></datalist></div>
+            <div class="fld" id="agCampF" hidden><label for="agCamp">Campus</label><select id="agCamp"></select></div>
+            <div class="fld" id="agCourseF" hidden><label for="agCourse">Course</label><select id="agCourse"><option value="2058">O Level 2058</option><option value="0493">IGCSE 0493</option></select></div>
+            <div class="fld"><label>Checks each</label><div class="stepper"><button class="mini" type="button" data-agn="-1" aria-label="One fewer">−</button><b id="agN">3</b><button class="mini" type="button" data-agn="1" aria-label="One more">+</button></div></div>
+            <button class="btn" type="button" id="agGo">Give checks</button>
+          </div>
         </div>
       </div>
       <div class="card ai-card bill" id="billCard" data-admin data-sir hidden data-tab="cost">
@@ -449,6 +460,11 @@
             <div class="grid2" id="lCwMore" hidden>
               <div class="fld"><label for="lCwT">Task type</label><select id="lCwT"></select></div>
               <div class="fld"><label for="lCwM">Out of (marks)</label><input id="lCwM" type="number" min="1" max="100" inputmode="numeric" placeholder="e.g. 20"></div>
+            </div>
+            <div class="lparts" id="lParts" hidden>
+              <p class="hint">The question above is <b>Part A</b>. Add <b>Part B</b>, and a second Part B if the question has one. Each part is sent and marked on its own (Part A up to 3–3.5 pages, Part B one page), and students get one notification for the whole question.</p>
+              <div class="fld"><label for="lPb">Part B question <small class="muted">out of 4</small></label><textarea id="lPb" rows="3" maxlength="3000" placeholder="e.g. Was the victory at Badr important for the early Muslims? Give reasons."></textarea></div>
+              <div class="fld"><label for="lPb2">Second Part B <small class="muted">optional, out of 4</small></label><textarea id="lPb2" rows="3" maxlength="3000"></textarea></div>
             </div>
           </div>
           <p class="hint" id="lYtHint">Unlisted or public both work. Students never see the link: the portal plays it without YouTube's title, logo or share button, with their ID moving over the video. Keep <b>Allow embedding</b> on, and set the age restriction to <b>No, don't restrict</b> in YouTube Studio, or no student under or over 18 can play it inside any website.</p>
