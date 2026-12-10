@@ -1690,3 +1690,13 @@ input:focus,select:focus,textarea:focus{border-color:var(--ember)!important;box-
 .lparts__add{display:flex;flex-wrap:wrap;gap:10px}
 .lparts__tot{margin:0;font-weight:700}.lparts__tot small{display:block;font-weight:500;color:var(--muted);font-size:.8rem}
 @media (max-width:640px){.lpq{grid-template-columns:1fr auto}.lpq__f{grid-column:1/-1;grid-row:2}}
+
+/* to-do counts: a red count on every tab and sub-tab with work waiting, with a soft pulse so it is seen */
+.tabsA .cnt,.an-tabs__n{background:#D23A2C!important;color:#fff!important;border-radius:7px!important;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--bone,#F4F1E8),0 4px 10px -4px rgba(210,58,44,.7);animation:todoPulse 2.4s ease-out infinite}
+.tabsA .cnt{margin-left:7px;min-width:20px;height:20px;font-size:.66rem;font-weight:800}
+.tabsA button.on .cnt{background:#D23A2C!important}
+.tabsA .cnt[hidden],.an-tabs__n[hidden]{display:none!important}
+:root[data-theme="dark"] :is(.tabsA .cnt,.an-tabs__n){box-shadow:0 0 0 2px var(--ink,#14201A),0 4px 10px -4px rgba(210,58,44,.7)}
+@keyframes todoPulse{0%{box-shadow:0 0 0 2px var(--bone,#F4F1E8),0 0 0 2px rgba(210,58,44,.55)}70%{box-shadow:0 0 0 2px var(--bone,#F4F1E8),0 0 0 9px rgba(210,58,44,0)}100%{box-shadow:0 0 0 2px var(--bone,#F4F1E8),0 0 0 9px rgba(210,58,44,0)}}
+@media (prefers-reduced-motion:reduce){.tabsA .cnt,.an-tabs__n{animation:none}}
+.an-tabs button{position:relative}

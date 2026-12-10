@@ -431,7 +431,7 @@
     if (isAdmin()) MYCAMPUS = CAMPUSES.map(c => c.id);
     else { const { data: ac } = await sb.from("assistant_campuses").select("campus_id").eq("assistant_id", ME.id); MYCAMPUS = (ac || []).map(r => r.campus_id); }
     fillCampusSelects();
-    buildTabs();
+    buildTabs(); startTodo();
     loadStats();
     initNotifications();
     initInstall();
@@ -523,7 +523,7 @@
     const b = $(`#tabs [data-tab="${tab}"]`); if (b) b.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
     LOAD[tab] && LOAD[tab](!LOADED[tab]); LOADED[tab] = true;
   }
-  function badge(tab, n) { const c = $(`[data-cnt="${tab}"]`); if (c) { c.textContent = n; c.hidden = !n; } }
+  function badge(tab, n, title) { const c = $(`[data-cnt="${tab}"]`); if (c) { c.textContent = n > 99 ? "99+" : n; c.hidden = !n; if (title) c.title = title; c.closest("button").classList.toggle("has-n", !!n); } }
   const skel = n => Array.from({ length: n }, () => '<div class="skel"></div>').join("");
 
   /* ---------------------------------------------------------------- stats */
@@ -534,8 +534,38 @@
       ? [["students", "Students"], ["open_queries", "Open queries", 1], ["papers_waiting", "Tests to approve", 1], ["assistants", "Assistants"], ["signed_in_7d", "Signed in this week"], ["absent_today", "Absent today", 1]]
       : [["students", "My students"], ["to_verify", "To check on roster", 1], ["open_queries", "Open queries", 1], ["papers_waiting", "Tests to approve", 1], ["absent_today", "Absent today", 1]];
     $("#statHost").innerHTML = tiles.map(([k, t, w]) => `<button class="stat${w && s[k] ? " stat--warn" : ""}" type="button" data-go="${{ to_verify: "queries", open_queries: "queries", papers_waiting: "papers", absent_today: "attendance", assistants: "team" }[k] || "students"}"><b>${s[k] ?? 0}</b><span>${t}</span></button>`).join("");
-    badge("queries", s.open_queries || 0); badge("papers", s.papers_waiting || 0);
-    if (isAdmin()) { const { data: rv } = await sb.rpc("reviews_admin", { p_status: "pending" }); if (rv && rv.ok) badge("reviews", rv.counts.pending || 0); }
+    refreshTodo();
+  }
+
+  /* ---------------------------------------------------------------- what needs doing: a red count on every tab
+     (and sub-tab) with work waiting, in the window title and on the installed app's icon. Refreshed every 30
+     seconds, when the panel comes back into view, when a notification arrives and after every action. */
+  let TODO_T = null, TODO_BUSY = false;
+  function subBadge(pane, tab, n, title) {
+    const b = $(`[data-tabs="${pane}"] [data-tab="${tab}"], [data-pane="${pane}"] .an-tabs [data-tab="${tab}"]`); if (!b) return;
+    let c = b.querySelector(".an-tabs__n"); if (!c) { c = document.createElement("b"); c.className = "an-tabs__n"; c.hidden = true; b.appendChild(c); }
+    c.textContent = n > 99 ? "99+" : n; c.hidden = !n; if (title) c.title = title;
+  }
+  async function refreshTodo() {
+    if (TODO_BUSY) return; TODO_BUSY = true;
+    try {
+      const { data: t } = await sb.rpc("staff_todo"); if (!t || t.queries == null) return;
+      const papers = (t.approve || 0) + (t.gate || 0) + (t.held || 0);
+      const tip = [t.approve ? `${t.approve} checked by AI, to approve` : "", t.gate ? `${t.gate} waiting for "Send to AI?"` : "", t.held ? `${t.held} approved, waiting to be released` : ""].filter(Boolean).join(" · ");
+      badge("queries", t.queries || 0, t.slips ? `${t.queries} open · ${t.slips} fee ${t.slips === 1 ? "slip" : "slips"} to check` : `${t.queries} open`);
+      badge("papers", papers, tip); badge("reviews", t.reviews || 0, `${t.reviews} ${t.reviews === 1 ? "review" : "reviews"} to approve`);
+      badge("insights", t.requests || 0, `${t.requests} ${t.requests === 1 ? "student is" : "students are"} asking for more checks`);
+      subBadge("papers", "approve", papers, tip);
+      subBadge("insights", "ai", t.requests || 0);
+      const all = (t.queries || 0) + papers + (t.reviews || 0) + (t.requests || 0);
+      document.title = (all ? `(${all > 99 ? "99+" : all}) ` : "") + document.title.replace(/^\(\d+\+?\) /, "");
+      try { if (navigator.setAppBadge) all ? navigator.setAppBadge(all) : navigator.clearAppBadge(); } catch (e) {}
+    } finally { TODO_BUSY = false; }
+  }
+  function startTodo() {
+    clearInterval(TODO_T); TODO_T = setInterval(() => { if (!document.hidden) refreshTodo(); }, 30000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshTodo(); });
+    addEventListener("focus", refreshTodo);
   }
 
   const LOAD = {};
