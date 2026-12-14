@@ -2891,7 +2891,7 @@
     const sw = (el, on) => { el.setAttribute("aria-checked", on ? "true" : "false"); };
     sw($("#aiDirect"), a.direct);
     const pickSeg = (box, v) => $$("[data-m]", box).forEach(b => { b.classList.toggle("mini--on", b.dataset.m === v); b.setAttribute("aria-pressed", b.dataset.m === v ? "true" : "false"); });
-    pickSeg($("#aiModelPractice"), a.model_practice || "careful"); pickSeg($("#aiModelTest"), a.model_test || "careful");
+    pickSeg($("#aiModelPractice"), a.model_practice || "careful"); pickSeg($("#aiModelTest"), a.model_test || "careful"); drawAiNow(a);
     const lim = a.limit_default, tl = a.test_limit ?? 1, val = +a.check_value || 10;
     $("#aiTests").textContent = tl; $("#aiStuRs").textContent = "Rs " + srs;
     $("#aiLimitNote").textContent = lim ? `Students see "${lim} + ${tl}": ${lim} practice ${lim === 1 ? "check" : "checks"} and ${tl} ${tl === 1 ? "test" : "tests"}.`
@@ -2976,6 +2976,19 @@
     toast(key === "precise" ? (on ? "Precise marking is on: tests are checked by the careful AI" : "Precise marking is off: tests are checked the standard way")
       : on ? "Rush mode is on: confident tests go straight to students" : "Rush mode is off: tests wait for you again");
   }
+  /* one-tap switch: Haiku (standard) or Sonnet (careful) for both practice and tests */
+  function drawAiNow(a) {
+    const box = $("#aiNow"); if (!box || !a) return;
+    const p = a.model_practice || "careful", t = a.model_test || "careful", both = p === t;
+    const name = m => m === "careful" ? "Sonnet" : "Haiku";
+    box.hidden = false; box.dataset.m = both ? p : "mixed";
+    $("#aiNowName").textContent = both ? "Claude " + name(p) + (p === "standard" ? " · testing" : "") : "Mixed";
+    $("#aiNowSub").textContent = both ? (p === "careful" ? "Careful marking, about Rs 10 a check" : "Standard marking, about Rs 0.7 a check") : "Practice: " + name(p) + " · Tests: " + name(t);
+    const to = both && p === "standard" ? "careful" : "standard";
+    const btn = $("#aiNowBtn"); btn.dataset.to = to; btn.textContent = "Switch to " + name(to);
+  }
+  $("#aiNowBtn").addEventListener("click", () => { if (!AI) return; const to = $("#aiNowBtn").dataset.to;
+    aiModels({ p_practice: to, p_test: to }, to === "careful" ? "Practice and tests are now checked by Claude Sonnet" : "Practice and tests are now checked by Claude Haiku"); });
   /* which AI checks practice answers and tests, tests a month, and the most one student can cost */
   async function aiModels(args, msg) {
     const { data } = await sb.rpc("ai_models_set", args);

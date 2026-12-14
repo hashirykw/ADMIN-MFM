@@ -1700,3 +1700,15 @@ input:focus,select:focus,textarea:focus{border-color:var(--ember)!important;box-
 @keyframes todoPulse{0%{box-shadow:0 0 0 2px var(--bone,#F4F1E8),0 0 0 2px rgba(210,58,44,.55)}70%{box-shadow:0 0 0 2px var(--bone,#F4F1E8),0 0 0 9px rgba(210,58,44,0)}100%{box-shadow:0 0 0 2px var(--bone,#F4F1E8),0 0 0 9px rgba(210,58,44,0)}}
 @media (prefers-reduced-motion:reduce){.tabsA .cnt,.an-tabs__n{animation:none}}
 .an-tabs button{position:relative}
+
+/* AI model switch (15 Dec): Haiku for testing, one tap back to Sonnet */
+.ai-now{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:14px 0 0;padding:16px 18px;border-radius:16px;border:1px solid var(--line-soft);background:var(--panel-2)}
+.ai-now[hidden]{display:none}
+.ai-now_t{display:grid;gap:3px;min-width:0}
+.ai-now_t small{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;opacity:.7}
+.ai-now_t b{font-size:1.15rem}
+.ai-now_t span{font-size:.85rem;opacity:.8}
+.ai-now[data-m="standard"]{border-color:oklch(75% .14 80 / .7);box-shadow:inset 4px 0 0 oklch(75% .14 80)}
+.ai-now[data-m="careful"]{box-shadow:inset 4px 0 0 oklch(55% .12 158)}
+.ai-now .btn{flex:none;white-space:nowrap}
+@media (max-width:560px){.ai-now{flex-direction:column;align-items:stretch}.ai-now .btn{width:100%}}

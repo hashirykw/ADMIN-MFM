@@ -160,14 +160,18 @@
         <div class="rq" id="aiReq" hidden></div>
         <div class="sec2" id="aiSec"></div>
         <p class="ai-cap" id="aiCap" data-sir></p>
+        <div class="ai-now" id="aiNow" hidden>
+          <div class="ai-now_t"><small>AI checking now</small><b id="aiNowName">…</b><span id="aiNowSub"></span></div>
+          <button class="btn" type="button" id="aiNowBtn">Switch</button>
+        </div>
         <div class="ai-modes">
           <div class="ai-mode ai-mode--def"><div><b>Sir Fazil's default settings</b><small>Approved on 13 November 2026: the careful AI for practice and tests, 5 practice checks + 1 test a month for each student, <b>practice checked in the half-price batch every hour, tests every 2 hours</b> (about Rs 30 a student a month), a Rs 60 safety ceiling per student, Rs 2,500 for the month, 5 spot checks in 100, 1 unchecked test a month, and parents' reports every 4 weeks.</small><span class="ai-mode__n" id="aiDefN"></span></div>
             <button class="mini" type="button" id="aiDef">Restore defaults</button></div>
           <h4 class="ai-grp"><i>1</i>Which AI checks<small>Careful or standard, for practice and for tests</small></h4>
           <div class="ai-mode ai-pick"><div><b>Which AI checks practice answers</b><small><b>Careful</b>: much closer to your own marking, about Rs 10 a check. <b>Standard</b>: about Rs 0.7, quicker but less exact. If a student's money for the month runs low, their practice is checked the standard way.</small></div>
-            <span class="seg" id="aiModelPractice" role="group" aria-label="AI for practice answers"><button class="mini" type="button" data-m="standard">Standard</button><button class="mini" type="button" data-m="careful">Careful</button></span></div>
+            <span class="seg" id="aiModelPractice" role="group" aria-label="AI for practice answers"><button class="mini" type="button" data-m="standard">Standard · Haiku</button><button class="mini" type="button" data-m="careful">Careful · Sonnet</button></span></div>
           <div class="ai-mode ai-pick"><div><b>Which AI checks tests</b><small>Every test is checked by the AI first and only then comes to you to approve. Money for the month's test is kept aside, so a test is never pushed onto the standard AI.</small></div>
-            <span class="seg" id="aiModelTest" role="group" aria-label="AI for tests"><button class="mini" type="button" data-m="standard">Standard</button><button class="mini" type="button" data-m="careful">Careful</button></span></div>
+            <span class="seg" id="aiModelTest" role="group" aria-label="AI for tests"><button class="mini" type="button" data-m="standard">Standard · Haiku</button><button class="mini" type="button" data-m="careful">Careful · Sonnet</button></span></div>
           <div class="ai-mode ai-mode--rush" hidden style="display:none"><div><b>Rush mode · tests go straight to students</b><small>For busy weeks like exam season. Tests are checked by the careful AI and, when it is sure, go straight to the student with a small "Marked with AI" line. Anything it isn't sure about still comes to you. Turn it off when the rush is over.</small><span class="ai-mode__n" id="aiDirectN"></span></div><button class="sw" type="button" role="switch" aria-checked="false" id="aiDirect" aria-label="Rush mode: send tests straight to students"></button></div>
           <h4 class="ai-grp"><i>2</i>When answers are checked<small>Half-price batches: practice every hour, tests every 2 hours</small></h4>
           <div class="ai-mode ai-mode--batch"><div><b>Half-price batch for tests</b><small>Tests wait and are checked together at the hours you pick below, for half the price. Then they go to the TA of the student's campus to approve. Turn it off and each test is checked as soon as it's sent, at full price.</small></div><button class="sw" type="button" role="switch" aria-checked="false" id="aiBatch" aria-label="Check tests in the half-price batch"></button></div>
