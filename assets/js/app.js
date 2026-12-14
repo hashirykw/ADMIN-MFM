@@ -1296,7 +1296,9 @@
   /* ================================================================= PAPERS */
   let PROWS = [];
   const P_STATUS = { awaiting_ta: "waiting for approval", marking: "AI checking", ai_done: "AI-marked", pending_review: "needs marks", approved: "approved", returned: "returned", incomplete: "missing question" };
+  let TAR = "both";   /* what assistants may recheck with: none | standard | both (Sir always has both) */
   LOAD.papers = async () => {
+    try { const { data: tr } = await sb.rpc("ta_recheck_get"); if (tr && tr.ok) TAR = tr.mode; } catch (e) {}
     $("#pHost").innerHTML = skel(3);
     if (!isAdmin()) {
       const off = CAMPUSES.filter(c => MYCAMPUS.includes(c.id) && !c.papers_to_assistants).map(c => c.name);
@@ -1330,10 +1332,11 @@
   /* what a careful-AI recheck of this paper should cost, worked out from its pages and text the same way the
      checker prices it (Rs 300 a dollar, +3%): "about" is a usual reply, "most" is the longest reply it may write.
      The TAs' rechecks go in the hourly batch at half price; Sir's own run straight away at full price. */
-  function recheckEst(p, batch) {
+  function recheckEst(p, batch, model) {
     const pages = (p.image_paths || []).length, chars = (p.answer_text || "").length + (p.question || "").length;
     const inTok = 4000 + pages * 2700 + chars / 3, short = p.task === "p1b" || p.task === "p2b";
-    const rs = out => Math.max(1, Math.round((inTok * 2 + out * 10) / 1e6 * 309 * (batch ? 0.5 : 1)));
+    const [pi, po] = model === "standard" ? [0.1, 0.5] : [2, 10];
+    const rs = out => Math.max(1, Math.round((inTok * pi + out * po) / 1e6 * 309 * (batch ? 0.5 : 1)));
     return { about: rs(pages ? (short ? 3000 : 5500) : (short ? 1700 : 2600)), most: rs(16000) };
   }
   function taNext(from) { const t = new Date(from || Date.now()), n = new Date(t); n.setSeconds(0, 0); n.setMinutes(35); if (n <= t) n.setHours(n.getHours() + 1); return +n; }
@@ -1360,7 +1363,12 @@
     const recheckBtn = running
       ? `<button class="mini" type="button" disabled><span class="spin" aria-hidden="true"></span> Rechecking with the careful AI…</button>`
       : taBatch ? `<span class="hint paper__tb">Rechecking in the ${hhmm(taAt)} batch · back by about ${hhmm(taAt + 36e5)}</span>`
-      : open ? `<button class="mini mini--pro" type="button" data-ptb title="Half price, in the hourly batch. Paid from Sir Fazil's total, never the student's.">${p.unchecked_why && p.ai_marks == null ? "Check with careful AI" : first ? "Recheck again" : "Recheck"} in the ${hhmm(taNext())} batch · about Rs ${recheckEst(p, true).about}</button>` : "";
+      : open ? (() => {
+          const ms = isSir() || TAR === "both" ? ["standard", "careful"] : TAR === "standard" ? ["standard"] : [];
+          if (!ms.length) return `<span class="hint paper__tb">Rechecks are with Sir Fazil</span>`;
+          const verb = p.unchecked_why && p.ai_marks == null ? "Check" : first ? "Recheck again" : "Recheck";
+          return ms.map(m => `<button class="mini ${m === "careful" ? "mini--pro" : ""}" type="button" data-ptb data-model="${m}" title="In the ${hhmm(taNext())} batch, half price. Paid from Sir Fazil's total, never the student's.">${verb} · ${m === "careful" ? "Premium (Sonnet)" : "Standard (Haiku)"} · about Rs ${recheckEst(p, true, m).about}</button>`).join("");
+        })() : "";
     return `<article class="paper${running ? " paper--busy" : ""}" data-p="${p.id}">
         <div class="card__h"><span class="av">${esc(initials(who.full_name))}</span><div><b>${esc(who.full_name)}</b><div class="hint">${esc(who.login_id)} · ${esc(campusName(p.campus_id))} · ${esc(p.syllabus || "")} · ${ago(p.created_at)}</div></div>
           <span class="sp">${tags}<span class="pill ${p.mode === "test" ? "pill--warn" : ""}">${esc(p.mode)}</span><span class="pill ${done && !p.held ? "pill--on" : "pill--new"}">${esc(p.held && p.ta_gate ? "approved · waiting for release" : p.held ? "approved · held" : p.batch_state === "later" ? "waiting for the 2-hourly batch" : p.batch_state === "ta" ? `recheck · ${hhmm(taNext(p.recheck_req_at))} batch` : p.batch_state === "queued" ? "waiting for next batch" : p.batch_state === "sent" ? "batch checking" : P_STATUS[p.status] || p.status)}</span></span></div>
@@ -1546,13 +1554,14 @@
     /* an assistant asks for a careful recheck in the next hourly batch */
     const tb = e.target.closest("[data-ptb]");
     if (tb) {
-      const at = taNext(), est = recheckEst(p, true), pg = (p.image_paths || []).length;
-      if (!await ask({ title: "Recheck this paper in the next batch?", ok: `Recheck it · about Rs ${est.about}`,
-        text: `Estimated cost: about Rs ${est.about}, at most Rs ${est.most}${pg ? ` (${pg} page${pg === 1 ? "" : "s"})` : ""}. The careful AI checks it again in the ${hhmm(at)} batch, at half price, with all the room it needs to finish. You'll get a notification when it's back, usually by about ${hhmm(at + 36e5)}. It's paid from Sir Fazil's total, never the student's, and the student isn't told until you approve.` })) return;
+      const model = tb.dataset.model === "standard" ? "standard" : "careful", mName = model === "careful" ? "premium AI (Claude Sonnet)" : "standard AI (Claude Haiku)";
+      const at = taNext(), est = recheckEst(p, true, model), pg = (p.image_paths || []).length;
+      if (!await ask({ title: `Recheck with the ${model === "careful" ? "premium" : "standard"} AI?`, ok: `Recheck it · about Rs ${est.about}`,
+        text: `Estimated cost: about Rs ${est.about}, at most Rs ${est.most}${pg ? ` (${pg} page${pg === 1 ? "" : "s"})` : ""}. The ${mName} checks it again in the ${hhmm(at)} batch, at half price, with all the room it needs to finish. You'll get a notification when it's back, usually by about ${hhmm(at + 36e5)}. It's paid from Sir Fazil's total, never the student's, and the student isn't told until you approve.` })) return;
       tb.disabled = true;
-      const { data: r, error } = await sb.rpc("paper_recheck_batch", { p_sub: p.id });
+      const { data: r, error } = await sb.rpc("paper_recheck_batch", { p_sub: p.id, p_model: model });
       if (error || !r || !r.ok) { tb.disabled = false;
-        return toast(r && r.reason === "budget" ? "This month's AI budget is used up. Ask Sir Fazil to raise it." : r && r.reason === "running" ? "It's already being rechecked." : r && r.reason === "not_open" ? "This paper is already approved or returned." : r && r.reason === "not_allowed" ? "This paper isn't from your campus." : "Couldn't book the recheck. Try again.", 1); }
+        return toast(r && r.reason === "budget" ? "This month's AI budget is used up. Ask Sir Fazil to raise it." : r && r.reason === "running" ? "It's already being rechecked." : r && r.reason === "not_open" ? "This paper is already approved or returned." : r && r.reason === "model_not_allowed" ? (r.mode === "none" ? "Sir Fazil has kept rechecks for himself." : "Sir Fazil allows the standard AI only for assistants' rechecks.") : r && r.reason === "not_allowed" ? "This paper isn't from your campus." : "Couldn't book the recheck. Try again.", 1); }
       toast(`Booked for the ${hhmm(r.next)} batch. Back by about ${hhmm(r.ready_by)}.`);
       return LOAD.papers();
     }
@@ -2847,7 +2856,7 @@
       <div class="ai-k"><span>${esc(mname(m.month))}<small>${m.higher ? `AI too generous ${m.higher}×` : ""}${m.lower && m.higher ? " · " : ""}${m.lower ? `too strict ${m.lower}×` : ""}</small></span><span>${m.papers}</span><span>${pct(m.changed, m.papers)}</span><b>${(+m.avg_diff).toFixed(1)}</b><span>${pct(m.within_1, m.papers)}</span></div>`).join("")}</div>
       <p class="hint">If the checker is learning your style, "Avg marks changed" goes down month by month.</p>`
       : `<div class="empty">Nothing yet. It starts once you approve tests the AI marked.</div>`;
-    const state = r => r.mode === "off" ? "Off (you switched it off)" : r.mode === "on" ? "On (you switched it on)" : r.active ? "On" : "Faded: not seen in the last 3 months";
+    const state = r => r.mode === "off" ? "Off (you switched it off)" : r.mode === "on" ? "Reference · you switched it on" : r.active ? `Reference · seen on ${r.evidence} papers, used in every check (Haiku and Sonnet)` : r.evidence < 4 ? `Seen on ${r.evidence} paper${r.evidence === 1 ? "" : "s"} · becomes a reference after the 4th` : "Faded: not seen in the last 3 months";
     $("#lnRules").innerHTML = (d.rules || []).length ? d.rules.map(r => `
       <div class="ai-mode ln-rule${r.active ? " ai-mode--on" : ""}" data-lr="${r.id}">
         <div><b data-lrt>${esc(r.text)}</b>
@@ -2855,7 +2864,7 @@
           <small>${esc(state(r))}${r.active && r.since_on ? ` · <span class="ln-warn">the AI still did this ${r.since_on}× since it turned on</span>` : ""}</small>
           <span class="ln-acts"><button class="mini" type="button" data-lredit>Reword</button>${r.mode !== "auto" ? `<button class="mini" type="button" data-lrauto>Back to automatic</button>` : ""}</span></div>
         <button class="sw" type="button" role="switch" aria-checked="${r.active ? "true" : "false"}" data-lrsw aria-label="Use this rule"></button></div>`).join("")
-      : `<div class="empty">No rules yet. One appears when you've made the same kind of change in 3 tests from at least 2 different students.</div>`;
+      : `<div class="empty">No references yet. When you (or an assistant) make the same kind of change on more than 3 papers, it becomes a reference, and every later check follows it, the cheaper Haiku checks too.</div>`;
     $("#lnBuild").innerHTML = (d.building || []).length ? `<div class="ln-build">${d.building.slice(0, 12).map(b => `
       <div class="hbar"><span class="hbar__n">${esc(LN_TAG[b.tag] || b.tag)}<small>${esc(LN_GROUP[b.task_group] || b.task_group)}</small></span><span class="hbar__t"><i style="width:${Math.min(100, b.n / 3 * 100)}%"></i></span><span class="hbar__v"><b>${Math.min(b.n, 3)} of 3</b> tests · ${Math.min(b.students, 2)} of 2 students</span></div>`).join("")}</div>`
       : `<div class="empty">Nothing building up yet.</div>`;
@@ -2892,6 +2901,7 @@
     sw($("#aiDirect"), a.direct);
     const pickSeg = (box, v) => $$("[data-m]", box).forEach(b => { b.classList.toggle("mini--on", b.dataset.m === v); b.setAttribute("aria-pressed", b.dataset.m === v ? "true" : "false"); });
     pickSeg($("#aiModelPractice"), a.model_practice || "careful"); pickSeg($("#aiModelTest"), a.model_test || "careful"); drawAiNow(a);
+    sb.rpc("ta_recheck_get").then(({ data: tr }) => { if (tr && tr.ok) { TAR = tr.mode; pickSeg($("#aiTaRecheck"), tr.mode); } });
     const lim = a.limit_default, tl = a.test_limit ?? 1, val = +a.check_value || 10;
     $("#aiTests").textContent = tl; $("#aiStuRs").textContent = "Rs " + srs;
     $("#aiLimitNote").textContent = lim ? `Students see "${lim} + ${tl}": ${lim} practice ${lim === 1 ? "check" : "checks"} and ${tl} ${tl === 1 ? "test" : "tests"}.`
@@ -2987,6 +2997,10 @@
     const to = both && p === "standard" ? "careful" : "standard";
     const btn = $("#aiNowBtn"); btn.dataset.to = to; btn.textContent = "Switch to " + name(to);
   }
+  $("#aiTaRecheck").addEventListener("click", async e => { const b = e.target.closest("[data-m]"); if (!b || b.dataset.m === TAR) return;
+    const { data } = await sb.rpc("ta_recheck_set", { p_mode: b.dataset.m }); if (!data || !data.ok) return toast("Couldn't change it", 1);
+    TAR = data.mode; pickSeg($("#aiTaRecheck"), TAR);
+    toast(TAR === "none" ? "Assistants can't recheck now: rechecks are yours only" : TAR === "standard" ? "Assistants can recheck with the standard AI (Haiku) only" : "Assistants can recheck with both: standard (Haiku) and premium (Sonnet)"); });
   $("#aiNowBtn").addEventListener("click", () => { if (!AI) return; const to = $("#aiNowBtn").dataset.to;
     aiModels({ p_practice: to, p_test: to }, to === "careful" ? "Practice and tests are now checked by Claude Sonnet" : "Practice and tests are now checked by Claude Haiku"); });
   /* which AI checks practice answers and tests, tests a month, and the most one student can cost */
