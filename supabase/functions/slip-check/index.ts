@@ -141,7 +141,9 @@ type Q = { id: number; kind: string; purpose: string | null; name: string; phone
   student_id: string | null; ai: Record<string, unknown> | null; dup: unknown; renew_month: string | null; created_at: string; has_selfie: boolean; ai_batch: string | null;
   amount_rs: number | null; pay_method: string | null; sections: string[] | null; items: unknown; delivery: string | null; parent_name: string | null };
 const QCOLS = "id, kind, purpose, name, phone, email, parent_phone, parent_email, syllabus, exam_session, campus_id, gr_no, gr_kind, slip_path, slip_hash, student_id, ai, dup, renew_month, created_at, has_selfie, ai_batch, amount_rs, pay_method, sections, items, delivery, parent_name";
-const isOrder = (q: Q) => q.kind === "course" || q.kind === "book";
+// paid orders: notes, recorded lectures, and online crash courses / workshops (a pass, sent by the team once paid)
+const isEvent = (q: Q) => q.kind === "crash" || q.kind === "workshop";
+const isOrder = (q: Q) => q.kind === "course" || q.kind === "book" || (isEvent(q) && (q.amount_rs ?? 0) > 0);
 const modelOf = (r: { model: string }) => r.model === "standard" ? HAIKU : SONNET;
 
 async function sendBatch(r: Awaited<ReturnType<typeof rules>>) {
@@ -279,6 +281,12 @@ async function judgeOrder(q: Q, out: Record<string, unknown>, r: Awaited<ReturnT
   await admin.from("queries").update({ ai_state: state, ai: { ...(q.ai ?? {}), ...ai }, ai_at: new Date().toISOString() }).eq("id", q.id);
   if (state !== "ok") return;
   try {
+    if (isEvent(q)) {
+      // the seat is confirmed; the team sends the pass (joining link) on WhatsApp from the admin panel
+      await admin.from("queries").update({ order_state: "paid", auto_approved: true, verify_state: "confirmed", verified_at: new Date().toISOString() }).eq("id", q.id);
+      if (q.email) await queueMail(null, q.id, q.email, "event");
+      return;
+    }
     if (q.kind === "book") {
       await admin.from("queries").update({ order_state: "paid", auto_approved: true, verify_state: "confirmed", verified_at: new Date().toISOString() }).eq("id", q.id);
       if (q.email) await queueMail(null, q.id, q.email, "order");

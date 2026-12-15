@@ -555,29 +555,54 @@
 
     <!-- CRASH COURSES (Sir) -->
     <section class="pane" data-pane="crash">
-      <nav class="an-tabs pg-tabs" data-tabs="crash" role="tablist" aria-label="Crash course sections"><button type="button" role="tab" data-tab="edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span>Crash course<small>Add or edit</small></span></button><button type="button" role="tab" data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>All crash courses<small>Dates and campuses</small></span></button></nav>
+      <nav class="an-tabs pg-tabs" data-tabs="crash" role="tablist" aria-label="Crash courses and workshops"><button type="button" role="tab" data-tab="edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span>Add or edit<small>Crash course or workshop</small></span></button><button type="button" role="tab" data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>All of them<small>Dates, venues, fees</small></span></button><button type="button" role="tab" data-tab="signups"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v6a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2z"/><path d="M14 7v10"/></svg><span>Sign-ups &amp; passes<small>Slips checked, send passes</small></span></button></nav>
       <div class="card" data-tab="edit">
-        <h3>Crash course</h3>
-        <p class="card__s">What you save here shows on the website's crash course card and page, and in Google, within about a minute.</p>
+        <h3>Crash course or workshop</h3>
+        <p class="card__s">What you save here shows on the website's crash course &amp; workshop page within about a minute. Online ones with a fee are paid to your account: the slip checker reads each slip, then the team sends the pass.</p>
         <form id="fCrash" novalidate>
           <input type="hidden" id="cId">
           <div class="grid2">
-            <div class="fld"><label for="cTitle">Title <span class="rq">*</span></label><input id="cTitle" placeholder="O Level Islamiyat 2058 crash course"></div>
-            <div class="fld"><label for="cStart">Starts on <span class="rq">*</span></label><input id="cStart" type="date"></div>
+            <div class="fld"><span class="lbl">What is it?</span><span class="seg" id="cKind" role="group"><button class="mini mini--on" type="button" data-v="crash">Crash course</button><button class="mini" type="button" data-v="workshop">Workshop</button></span></div>
+            <div class="fld"><span class="lbl">Where?</span><span class="seg" id="cMode" role="group"><button class="mini mini--on" type="button" data-v="campus">At campuses</button><button class="mini" type="button" data-v="online">Online</button></span></div>
           </div>
-          <div class="fld"><span class="lbl">Syllabi</span><div class="checks" id="cCodes">
-            <label class="chk"><input type="checkbox" value="2058">2058</label><label class="chk"><input type="checkbox" value="0493">0493</label></div></div>
-          <div class="fld"><span class="lbl">Campuses <span class="rq">*</span></span><div class="checks" id="cCampuses"></div>
-            <input id="cCampusX" placeholder="Another place, e.g. The Professionals Core, Johar (press Enter to add)"></div>
+          <div class="fld"><label for="cTitle">Title <span class="rq">*</span></label><input id="cTitle" maxlength="80" placeholder="16-week crash course"></div>
+          <div class="grid3">
+            <div class="fld"><label for="cStart">Starts on</label><input id="cStart" type="date"></div>
+            <div class="fld"><label for="cEnd">Ends on</label><input id="cEnd" type="date"></div>
+            <div class="fld"><label for="cWhen">Or, until the date is fixed</label><input id="cWhen" maxlength="60" placeholder="Starts January 2027"></div>
+          </div>
+          <div class="grid3">
+            <div class="fld"><label for="cTime">Days &amp; time</label><input id="cTime" maxlength="80" placeholder="Sat &amp; Sun, 5 to 8 pm"></div>
+            <div class="fld"><label for="cWeeks">Length in weeks</label><input id="cWeeks" type="number" min="1" max="60" placeholder="16"></div>
+            <div class="fld"><label for="cFee">Fee (Rs)</label><input id="cFee" type="number" min="0" max="200000" placeholder="Leave empty if not set yet"><span class="hint" id="cFeeH">Campus crash courses: paid at the campus.</span></div>
+          </div>
+          <div class="fld" id="cCampWrap"><span class="lbl">Campuses students can choose <span class="rq">*</span></span><div class="checks" id="cCampuses"></div>
+            <input id="cCampusX" placeholder="Another place, e.g. a hall for this batch (press Enter to add)"></div>
           <div class="grid2">
-            <div class="fld"><label for="cNote">One-line note</label><input id="cNote" maxlength="200" placeholder="Evening batch, 3 days a week"></div>
+            <div class="fld"><label for="cVenue">Venue</label><input id="cVenue" maxlength="160" placeholder="e.g. TP Core, Block 13, Gulshan"></div>
+            <div class="fld"><label for="cArea">Area</label><input id="cArea" maxlength="60" placeholder="e.g. Gulshan"></div>
+          </div>
+          <div class="grid2">
+            <div class="fld"><label for="cMap">Google Maps link</label><input id="cMap" type="url" maxlength="400" placeholder="https://maps.app.goo.gl/…"><span class="hint">Open the place in Google Maps, tap Share, paste the link here.</span></div>
+            <div class="fld"><label for="cJoin">Joining link (online)</label><input id="cJoin" type="url" maxlength="400" placeholder="Zoom or Meet link"><span class="hint">Never shown on the website. The team sends it with each pass.</span></div>
+          </div>
+          <div class="grid3">
+            <div class="fld"><label for="cSeats">Seats</label><input id="cSeats" type="number" min="1" max="5000" placeholder="No limit"></div>
+            <div class="fld"><span class="lbl">Syllabi</span><div class="checks" id="cCodes">
+              <label class="chk"><input type="checkbox" value="2058" checked>2058</label><label class="chk"><input type="checkbox" value="0493" checked>0493</label></div></div>
+            <div class="fld"><span class="lbl">Sign-ups</span><label class="chk" style="justify-self:start"><input type="checkbox" id="cOpen" checked>Open</label></div>
+          </div>
+          <div class="grid2">
+            <div class="fld"><label for="cNote">One-line note</label><input id="cNote" maxlength="200" placeholder="Every passage, every Hadith, and timed past papers"></div>
             <div class="fld"><span class="lbl">Show on the website</span><label class="chk" style="justify-self:start"><input type="checkbox" id="cPub" checked>Published</label></div>
           </div>
-          <div class="grid2"><button class="btn" type="submit">Save crash course</button><button class="btn btn--ghost" type="button" id="cCancel" hidden>Cancel edit</button></div>
+          <div class="grid2"><button class="btn" type="submit">Save</button><button class="btn btn--ghost" type="button" id="cCancel" hidden>Cancel edit</button></div>
           <div class="msg msg--bad" id="cErr" hidden></div>
         </form>
       </div>
-      <div class="card" data-tab="list"><h3>All crash courses</h3><p class="card__s">Past dates drop off the website on their own.</p><div id="cHost"></div></div>
+      <div class="card" data-tab="list"><h3>Crash courses &amp; workshops</h3><p class="card__s">Past ones drop off the website on their own.</p><div id="cHost"></div></div>
+      <div class="card" data-tab="signups"><div class="card__h"><h3>Sign-ups &amp; passes</h3><span class="sp"><select id="suEv" class="mini"><option value="">Everything</option></select> <select id="suSt" class="mini"><option value="">Every state</option><option value="paid">Paid · send pass</option><option value="new">New</option><option value="waiting_slip">Waiting for slip</option><option value="pass_sent">Pass sent</option></select></span></div>
+        <p class="card__s">The slip checker reads every slip. When a payment is right, the seat is confirmed and the student gets an email; then send the pass on WhatsApp and mark it sent.</p><div id="suHost"></div></div>
     </section>
 
     <!-- ASSISTANTS (Sir) -->

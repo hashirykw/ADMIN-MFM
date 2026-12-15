@@ -277,8 +277,40 @@ export async function createStudent(a: Actor, body: Record<string, unknown>): Pr
   return { ok: true, student: { id: uid, login_id: ids.student, password: pw, name, phone, email }, parent: parent && { ...parent, phone: pPhone, email: pEmail }, mailed: { student: mailedStudent, parent: false } };
 }
 
+// A paid crash course or workshop: the seat is confirmed; the team sends the pass on WhatsApp.
+// deno-lint-ignore no-explicit-any
+export function eventMail(q: any, e: any) {
+  const cell = "font-family:Arial,Helvetica,sans-serif;";
+  const first = String(q.name || "").split(" ")[0] || "there";
+  const rs = (n: number) => "Rs " + Number(n || 0).toLocaleString("en-PK");
+  const what = e.kind === "workshop" ? "workshop" : "crash course";
+  const day = (d: string | null) => d ? new Date(d + "T00:00:00+05:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Karachi" }) : "";
+  const when = e.starts ? day(e.starts) + (e.ends && e.ends !== e.starts ? " to " + day(e.ends) : "") : (e.when_text || "Dates coming soon");
+  const rows: [string, string][] = [["What", e.title], ["When", when], ...(e.time_text ? [["Time", e.time_text] as [string, string]] : []),
+    ["Where", e.mode === "online" ? "Online (live)" : (e.venue || q.campus_text || "Your campus")], ["Paid", rs(q.amount_rs)]];
+  const lead = `Your payment of ${rs(q.amount_rs)} is confirmed and your seat in Sir Fazil's ${what} is booked. Sir Fazil's team will send your pass${e.mode === "online" ? " and joining link" : ""} on WhatsApp to ${q.phone} before it starts.`;
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>Seat confirmed</title></head>
+<body style="margin:0;padding:0;background:#F3F1EA">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F3F1EA"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#FFFFFF;border-radius:18px;overflow:hidden;border:1px solid #DCD8CB">
+  <tr><td style="background:#195739;padding:22px 28px;${cell}color:#FFFFFF"><div style="font-size:20px;font-weight:bold">Sir Fazil Maniya</div><div style="font-size:13px;opacity:.88;padding-top:2px">O Level &amp; IGCSE Islamiyat · Karachi</div></td></tr>
+  <tr><td style="${cell}padding:28px 28px 10px;color:#141A16;font-size:15px;line-height:1.6">
+    <p style="margin:0 0 6px;font-size:13px;color:#195739;font-weight:bold;letter-spacing:.6px;text-transform:uppercase">Seat confirmed · #${q.id}</p>
+    <p style="margin:0 0 14px;font-size:22px;font-weight:bold">Assalam o Alaikum ${esc(first)},</p>
+    <p style="margin:0 0 18px;color:#3A433D">${esc(lead)}</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F7F4EA;border:1px solid #D8CDA8;border-radius:14px">
+      ${rows.map(([k, v], i) => `<tr><td style="${cell}padding:10px 18px;${i < rows.length - 1 ? "border-bottom:1px dashed #D8CDA8;" : ""}font-size:12px;color:#5A635C;text-transform:uppercase;letter-spacing:.5px;width:70px">${k}</td><td style="${cell}padding:10px 18px 10px 0;${i < rows.length - 1 ? "border-bottom:1px dashed #D8CDA8;" : ""}font-size:14px;color:#141A16;font-weight:bold">${esc(v)}</td></tr>`).join("")}
+    </table>
+  </td></tr>
+  <tr><td style="${cell}padding:14px 28px 24px;font-size:13px;color:#5A635C">Questions? WhatsApp Sir Fazil's team on <a href="https://wa.me/923332488819" style="color:#195739">0333 2488819</a>.</td></tr>
+  <tr><td style="${cell}background:#141A16;padding:16px 28px;font-size:12px;color:#BFB2A6">Sir Fazil Maniya · <a href="${SITE}/crash-course" style="color:#D9BE7C;text-decoration:none">mohammadfazilmaniya.com</a></td></tr>
+</table></td></tr></table></body></html>`;
+  const text = `Assalam o Alaikum ${first},\n\n${lead}\n\n${rows.map(([k, v]) => k + ": " + v).join("\n")}\n\nQuestions? WhatsApp Sir Fazil's team on 0333 2488819.`;
+  return { html, text };
+}
+
 // ------------------------------------------------------------------ the email queue
-export async function queueMail(userId: string | null, queryId: number | null, to: string, kind: "welcome" | "reset" | "order" | "course") {
+export async function queueMail(userId: string | null, queryId: number | null, to: string, kind: "welcome" | "reset" | "order" | "course" | "event") {
   // one waiting email per person and kind: a newer one replaces it (order emails are one per order)
   if (userId && (kind === "welcome" || kind === "reset")) await admin.from("mail_out").delete().eq("user_id", userId).eq("kind", kind).eq("state", "queued");
   await admin.from("mail_out").insert({ user_id: userId, query_id: queryId, to_email: to, kind });
@@ -296,6 +328,15 @@ export async function flushMail(max = 20): Promise<number> {
   const { data: rows } = await admin.from("mail_out").select("id, user_id, query_id, to_email, kind, tries").eq("state", "queued").order("at").limit(room);
   let sent = 0;
   for (const m of rows ?? []) {
+    if (m.kind === "event") {
+      const { data: q } = await admin.from("queries").select("id, kind, name, phone, amount_rs, campus_text, event_id").eq("id", m.query_id).maybeSingle();
+      const { data: e } = q?.event_id ? await admin.from("crash_courses").select("title, kind, mode, starts, ends, when_text, time_text, venue").eq("id", q.event_id).maybeSingle() : { data: null };
+      if (!q || !e) { await admin.from("mail_out").update({ state: "failed", error: "event gone" }).eq("id", m.id); continue; }
+      const r = await sendMailFull(m.to_email, `Seat confirmed · ${e.title} · Sir Fazil Maniya`, eventMail(q, e));
+      if (r.ok) { sent++; await admin.from("mail_out").update({ state: "sent", sent_at: new Date().toISOString(), provider_id: r.id ?? null, tries: m.tries + 1 }).eq("id", m.id); }
+      else await admin.from("mail_out").update({ state: r.bad || m.tries >= 4 ? "failed" : "queued", tries: m.tries + 1, error: (r.error ?? "").slice(0, 300) }).eq("id", m.id);
+      continue;
+    }
     if (m.kind === "order" || m.kind === "course") {
       const { data: q } = await admin.from("queries").select("id, kind, name, items, sections, amount_rs, delivery, campus_id").eq("id", m.query_id).maybeSingle();
       if (!q) { await admin.from("mail_out").update({ state: "failed", error: "order gone" }).eq("id", m.id); continue; }

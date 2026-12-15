@@ -504,8 +504,8 @@
   }
 
   /* ---------------------------------------------------------------- tabs */
-  const TABS_ADMIN = [["home", "Overview"], ["insights", "Analytics"], ["queries", "Queries"], ["reviews", "Reviews"], ["students", "Students"], ["attendance", "Attendance"], ["papers", "Papers"], ["lectures", "Lectures"], ["crash", "Crash course"], ["team", "Assistants"], ["campuses", "Campuses"], ["log", "Activity"]];
-  const TABS_TA = [["home", "Overview"], ["queries", "Queries"], ["students", "Students"], ["attendance", "Attendance"], ["papers", "Papers"], ["engage", "Student activity"], ["campuses", "Campuses"]];
+  const TABS_ADMIN = [["home", "Overview"], ["insights", "Analytics"], ["queries", "Queries"], ["reviews", "Reviews"], ["students", "Students"], ["attendance", "Attendance"], ["papers", "Papers"], ["lectures", "Lectures"], ["crash", "Crash & workshops"], ["team", "Assistants"], ["campuses", "Campuses"], ["log", "Activity"]];
+  const TABS_TA = [["home", "Overview"], ["queries", "Queries"], ["students", "Students"], ["attendance", "Attendance"], ["papers", "Papers"], ["engage", "Student activity"], ["crash", "Workshop passes"], ["campuses", "Campuses"]];
   const LOADED = {};
   function buildTabs() {
     if (isAdmin() && $("#actCard")) { const an = $('[data-pane="insights"]'), q = $('[data-pane="insights"] > [data-tab="ai"]'); an.insertBefore($("#actCard"), q || null); }
@@ -1939,24 +1939,39 @@
     }
   });
 
-  /* ================================================================= CRASH COURSES */
+  /* ================================================================= CRASH COURSES & WORKSHOPS */
   let CROWS = [], CEXTRA = [];
   function crashCampusChecks(selected) {
-    const base = ["Online"].concat(CAMPUSES.filter(c => c.active && ["evening", "online"].includes(c.kind)).map(c => c.name));
+    const base = CAMPUSES.filter(c => c.active && c.kind === "evening").map(c => c.name);
     const all = [...new Set(base.concat(CEXTRA).concat(selected || []))];
     $("#cCampuses").innerHTML = all.map(n => `<label class="chk"><input type="checkbox" value="${esc(n)}"${(selected || []).includes(n) ? " checked" : ""}>${esc(n)}</label>`).join("");
   }
+  const cSegPick = (id, v) => $$(`#${id} .mini`).forEach(b => b.classList.toggle("mini--on", b.dataset.v === v));
+  const cSeg = id => ($(`#${id} .mini--on`) || {}).dataset?.v;
+  function cModeUi() {
+    const online = cSeg("cMode") === "online";
+    $("#cCampWrap").hidden = online; $("#cJoin").closest(".fld").hidden = !online;
+    $("#cFeeH").textContent = online ? "Paid to your account; the slip checker reads each slip." : "Paid at the campus. Shown on the website.";
+  }
+  ["cKind", "cMode"].forEach(id => $("#" + id).addEventListener("click", e => { const b = e.target.closest(".mini"); if (!b) return; cSegPick(id, b.dataset.v); cModeUi(); }));
+  const fmtD = d => d ? new Date(d + "T00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "";
   LOAD.crash = async first => {
-    if (first) crashCampusChecks([]);
+    if (first) { crashCampusChecks([]); cModeUi(); }
+    if (!isAdmin()) { $$('[data-tabs="crash"] [data-tab="edit"], [data-tabs="crash"] [data-tab="list"]').forEach(b => b.hidden = true); showTabOf($("#suHost")); return loadSignups(); }
     $("#cHost").innerHTML = skel(2);
-    const { data } = await sb.from("crash_courses").select("*").order("starts", { ascending: false });
+    const { data } = await sb.from("crash_courses").select("*").order("starts", { ascending: false, nullsFirst: true });
     CROWS = data || [];
+    $("#suEv").innerHTML = `<option value="">Everything</option>` + CROWS.map(c => `<option value="${c.id}">${esc(c.title)}</option>`).join("");
     const today = todayPK();
-    $("#cHost").innerHTML = CROWS.length ? CROWS.map(c => `<div class="row" data-c="${c.id}">
-      <div class="row__m"><b>${esc(c.title)} ${!c.published ? '<span class="pill pill--off">hidden</span>' : c.starts < today ? '<span class="pill">past</span>' : '<span class="pill pill--on">on the website</span>'}</b>
-        <span>Starts ${new Date(c.starts + "T00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric" })}${c.codes.length ? " · " + esc(c.codes.join(", ")) : ""}</span>
-        <span>${esc(c.campuses.join(" · "))}</span>${c.note ? `<span>${esc(c.note)}</span>` : ""}</div>
-      <div class="row__a"><button class="mini" data-cedit>Edit</button><button class="mini mini--bad" data-cdel>Delete</button></div></div>`).join("") : `<div class="empty">No crash courses yet. The website says “dates announced soon”.</div>`;
+    $("#cHost").innerHTML = CROWS.length ? CROWS.map(c => {
+      const over = (c.ends || c.starts) && (c.ends || c.starts) < today;
+      const when = c.starts ? fmtD(c.starts) + (c.ends && c.ends !== c.starts ? " to " + fmtD(c.ends) : "") : (c.when_text || "Date not set");
+      return `<div class="row" data-c="${c.id}">
+      <div class="row__m"><b>${esc(c.title)} <span class="pill">${c.kind === "workshop" ? "Workshop" : "Crash course"}</span> ${!c.published ? '<span class="pill pill--off">hidden</span>' : over ? '<span class="pill">past</span>' : '<span class="pill pill--on">on the website</span>'}${c.reg_open ? "" : ' <span class="pill pill--off">sign-ups closed</span>'}</b>
+        <span>${esc(when)}${c.time_text ? " · " + esc(c.time_text) : ""}${c.weeks ? " · " + c.weeks + " weeks" : ""}</span>
+        <span>${c.mode === "online" ? "Online" : esc(c.campuses.join(" · ") || c.venue || "")}${c.fee_rs ? " · Rs " + Number(c.fee_rs).toLocaleString("en-PK") : " · fee not set"}${c.seats ? " · " + c.seats + " seats" : ""}</span>
+        ${c.venue ? `<span>${esc(c.venue)}${c.map_url ? ` · <a href="${esc(c.map_url)}" target="_blank" rel="noopener">map</a>` : ""}</span>` : ""}${c.note ? `<span>${esc(c.note)}</span>` : ""}</div>
+      <div class="row__a"><button class="mini" data-csu>Sign-ups</button><button class="mini" data-cedit>Edit</button><button class="mini mini--bad" data-cdel>Delete</button></div></div>`; }).join("") : `<div class="empty">Nothing yet. The website says “dates announced soon”.</div>`;
   };
   $("#cCampusX").addEventListener("keydown", e => {
     if (e.key !== "Enter") return; e.preventDefault();
@@ -1967,27 +1982,74 @@
     const r = await fn("site-rebuild", {});
     toast(r && r.ok ? "Saved. The website updates in about a minute." : "Saved. The website will update on its next rebuild.");
   }
+  const nOrNull = v => v === "" ? null : Math.round(Number(v));
+  function cReset() { $("#fCrash").reset(); $("#cId").value = ""; $("#cCancel").hidden = true; cSegPick("cKind", "crash"); cSegPick("cMode", "campus"); crashCampusChecks([]); cModeUi(); }
   $("#fCrash").addEventListener("submit", async e => {
     e.preventDefault();
-    const err = $("#cErr"), campuses = $$("#cCampuses input:checked").map(i => i.value);
-    const row = { title: $("#cTitle").value.trim(), starts: $("#cStart").value, codes: $$("#cCodes input:checked").map(i => i.value), campuses, note: $("#cNote").value.trim() || null, published: $("#cPub").checked };
+    const err = $("#cErr"), online = cSeg("cMode") === "online", campuses = online ? [] : $$("#cCampuses input:checked").map(i => i.value);
+    const url = v => { v = v.trim(); return v ? v : null; };
+    const row = { title: $("#cTitle").value.trim(), kind: cSeg("cKind"), mode: cSeg("cMode"), starts: $("#cStart").value || null, ends: $("#cEnd").value || null,
+      when_text: $("#cWhen").value.trim() || null, time_text: $("#cTime").value.trim() || null, weeks: nOrNull($("#cWeeks").value), fee_rs: nOrNull($("#cFee").value),
+      seats: nOrNull($("#cSeats").value), venue: $("#cVenue").value.trim() || null, area: $("#cArea").value.trim() || null, map_url: url($("#cMap").value), join_url: url($("#cJoin").value),
+      codes: $$("#cCodes input:checked").map(i => i.value), campuses, note: $("#cNote").value.trim() || null, published: $("#cPub").checked, reg_open: $("#cOpen").checked };
     if (row.title.length < 3) return showErr(err, "Give it a title.");
-    if (!row.starts) return showErr(err, "Choose the start date.");
-    if (!campuses.length) return showErr(err, "Tick at least one campus (or Online).");
+    if (!row.starts && !row.when_text) return showErr(err, "Choose the start date, or write when it starts (e.g. Starts January 2027).");
+    if (row.ends && row.starts && row.ends < row.starts) return showErr(err, "The end date is before the start date.");
+    if (!online && !campuses.length && !row.venue) return showErr(err, "Tick the campuses students can choose, or add a venue.");
+    if (row.map_url && !/^https:\/\//i.test(row.map_url)) return showErr(err, "Paste the full Google Maps link (starting https://).");
+    if (row.join_url && !/^https:\/\//i.test(row.join_url)) return showErr(err, "Paste the full joining link (starting https://).");
     showErr(err, "");
     const { error } = $("#cId").value ? await sb.from("crash_courses").update(row).eq("id", $("#cId").value) : await sb.from("crash_courses").insert({ ...row, created_by: ME.id });
     if (error) return showErr(err, error.message);
-    $("#fCrash").reset(); $("#cId").value = ""; $("#cCancel").hidden = true; crashCampusChecks([]); LOAD.crash(); rebuildSite();
+    cReset(); LOAD.crash(); rebuildSite();
   });
-  $("#cCancel").addEventListener("click", () => { $("#fCrash").reset(); $("#cId").value = ""; $("#cCancel").hidden = true; crashCampusChecks([]); });
+  $("#cCancel").addEventListener("click", cReset);
   $("#cHost").addEventListener("click", async e => {
     const row = e.target.closest("[data-c]"); if (!row) return;
     const c = CROWS.find(x => x.id === row.dataset.c);
-    if (e.target.closest("[data-cdel]")) { if (!(await ask({ title: "Delete “" + c.title + "”?", text: "It disappears from the website.", ok: "Delete", danger: true }))) return; await sb.from("crash_courses").delete().eq("id", c.id); LOAD.crash(); return rebuildSite(); }
+    if (e.target.closest("[data-csu]")) { $("#suEv").value = c.id; showTabOf($("#suHost")); return loadSignups(); }
+    if (e.target.closest("[data-cdel]")) { if (!(await ask({ title: "Delete “" + c.title + "”?", text: "It disappears from the website. Its sign-ups stay in Queries.", ok: "Delete", danger: true }))) return; await sb.from("crash_courses").delete().eq("id", c.id); LOAD.crash(); return rebuildSite(); }
     if (e.target.closest("[data-cedit]")) {
-      $("#cId").value = c.id; $("#cTitle").value = c.title; $("#cStart").value = c.starts; $("#cNote").value = c.note || ""; $("#cPub").checked = c.published;
+      cReset();
+      $("#cId").value = c.id; $("#cTitle").value = c.title; $("#cStart").value = c.starts || ""; $("#cEnd").value = c.ends || ""; $("#cWhen").value = c.when_text || "";
+      $("#cTime").value = c.time_text || ""; $("#cWeeks").value = c.weeks ?? ""; $("#cFee").value = c.fee_rs ?? ""; $("#cSeats").value = c.seats ?? "";
+      $("#cVenue").value = c.venue || ""; $("#cArea").value = c.area || ""; $("#cMap").value = c.map_url || ""; $("#cJoin").value = c.join_url || "";
+      $("#cNote").value = c.note || ""; $("#cPub").checked = c.published; $("#cOpen").checked = c.reg_open !== false;
+      cSegPick("cKind", c.kind || "crash"); cSegPick("cMode", c.mode || "campus"); cModeUi();
       $$("#cCodes input").forEach(i => { i.checked = c.codes.includes(i.value); }); crashCampusChecks(c.campuses);
       $("#cCancel").hidden = false; showTabOf($("#fCrash")); $("#fCrash").scrollIntoView({ behavior: "smooth" });
+    }
+  });
+  /* sign-ups: slips are checked by the slip checker; the team sends the pass on WhatsApp and marks it sent */
+  let SU = [];
+  const SU_ST = { waiting_slip: ["Waiting for slip", ""], new: ["New", "pill--new"], paid: ["Paid · send pass", "pill--on"], pass_sent: ["Pass sent", ""], cancelled: ["Cancelled", "pill--off"] };
+  async function loadSignups() {
+    $("#suHost").innerHTML = skel(3);
+    const { data, error } = await sb.rpc("event_signups", { p_event: $("#suEv").value || null });
+    if (error) { $("#suHost").innerHTML = `<p class="hint">${esc(error.message)}</p>`; return; }
+    const st = $("#suSt").value; SU = (data || []).filter(r => !st || r.state === st);
+    $("#suHost").innerHTML = SU.length ? SU.map(r => {
+      const [lab, cls] = SU_ST[r.state] || [r.state || "", ""];
+      const ai = r.ai_state && r.ai_state !== "ok" && r.amount ? ` <span class="pill pill--off">slip: ${esc(r.ai_state)}</span>` : "";
+      return `<div class="row" data-su="${r.id}"><div class="row__m"><b>${esc(r.name)} <span class="pill ${cls}">${esc(lab)}</span>${ai}</b>
+        <span>${esc(r.event)} · ${esc(r.when || "")} · ${esc(r.campus || "")}${r.amount ? " · Rs " + Number(r.amount).toLocaleString("en-PK") : ""}</span>
+        <span>${esc(r.phone)}${r.parent_phone ? " · parent " + esc(r.parent_phone) : ""} · ${esc(r.email || "")}</span>${r.ai && r.ai_state !== "ok" ? `<span class="hint">${esc(r.ai)}</span>` : ""}</div>
+        <div class="row__a">${r.slip ? `<button class="mini" data-suslip>Slip</button>` : ""}${r.state === "paid" || r.state === "new" ? `<button class="mini mini--on" data-supass>Send pass</button>` : ""}${r.state === "waiting_slip" || (r.amount && r.ai_state && r.ai_state !== "ok" && r.state !== "paid" && r.state !== "pass_sent") ? `<button class="mini" data-supaid>Mark paid</button>` : ""}${r.state !== "cancelled" && r.state !== "pass_sent" ? `<button class="mini mini--bad" data-sucancel>Cancel</button>` : ""}</div></div>`; }).join("") : `<div class="empty">No sign-ups here yet.</div>`;
+  }
+  $("#suEv").addEventListener("change", loadSignups); $("#suSt").addEventListener("change", loadSignups);
+  $("#suHost").addEventListener("click", async e => {
+    const row = e.target.closest("[data-su]"); if (!row) return;
+    const r = SU.find(x => String(x.id) === row.dataset.su); if (!r) return;
+    const set = async (st, msg) => { const { data } = await sb.rpc("order_set_state", { p_query: r.id, p_state: st, p_note: null }); toast(data && data.ok ? msg : "Couldn't update it", !(data && data.ok)); loadSignups(); };
+    if (e.target.closest("[data-suslip]")) { const { data } = await sb.storage.from("slips").createSignedUrl(r.slip, 300); if (data) window.open(data.signedUrl, "_blank", "noopener"); return; }
+    if (e.target.closest("[data-supaid]")) { if (!(await ask({ title: "Mark " + r.name + " as paid?", text: "Only if you've checked the money reached Sir's account.", ok: "Mark paid" }))) return; return set("paid", "Marked paid"); }
+    if (e.target.closest("[data-sucancel]")) { if (!(await ask({ title: "Cancel " + r.name + "'s sign-up?", ok: "Cancel it", danger: true }))) return; return set("cancelled", "Cancelled"); }
+    if (e.target.closest("[data-supass]")) {
+      const first = String(r.name || "").split(" ")[0];
+      const txt = `Assalam o Alaikum ${first},\n\nYour pass for Sir Fazil Maniya's ${r.event} is confirmed. ✅\n\nPass no: MFM-${r.id}\nName: ${r.name}\nWhen: ${r.when || ""}${r.time ? "\nTime: " + r.time : ""}${r.join ? "\nJoin here: " + r.join : r.campus && r.campus !== "Online" ? "\nCampus: " + r.campus : ""}\n\nPlease keep this message. See you there, InshaAllah.`;
+      const ph = String(r.phone || "").replace(/\D/g, "").replace(/^0/, "92");
+      window.open("https://wa.me/" + ph + "?text=" + encodeURIComponent(txt), "_blank", "noopener");
+      if (await ask({ title: "Did the pass go to " + r.name + "?", text: "Mark it sent once you've pressed send in WhatsApp.", ok: "Yes, mark sent" })) set("pass_sent", "Pass marked sent");
     }
   });
 
@@ -4219,8 +4281,30 @@
         <div class="fld"><label for="shOn">Slip checker</label><select id="shOn"${dis}><option value="on"${data.fee_ai_on === "on" ? " selected" : ""}>On: reads every slip</option><option value="off"${data.fee_ai_on !== "on" ? " selected" : ""}>Off: the team checks by eye</option></select></div>
         <div class="fld"><label for="shModel">Which checker reads slips</label><select id="shModel"${dis}><option value="careful"${data.fee_model !== "standard" ? " selected" : ""}>Careful (Sonnet)</option><option value="standard"${data.fee_model === "standard" ? " selected" : ""}>Standard (Haiku), cheaper</option></select></div>
       </div>
-      <p class="hint">Payments go to ${esc(data.pay_title)} · ${esc(data.pay_iban)} · ${esc(data.pay_bank)}</p>
-      ${sir ? `<button class="btn" type="button" id="shSave">Save</button>` : ""}`;
+      ${sir ? `<button class="btn" type="button" id="shSave">Save</button>` : ""}
+      <div class="pay-acct"><h4>Account all payments go to</h4>
+        <p class="hint">Shown on every payment step of the website (lectures, notes, online crash courses and workshops). The slip checker matches every slip to this account, so change it here the moment the account changes.</p>
+        <div class="grid2">
+          <div class="fld"><label for="payT">Account title</label><input id="payT" maxlength="80" value="${esc(data.pay_title || "")}"${dis}></div>
+          <div class="fld"><label for="payI">IBAN</label><input id="payI" maxlength="34" value="${esc(data.pay_iban || "")}"${dis} style="font-family:ui-monospace,monospace"></div>
+          <div class="fld"><label for="payB">Bank &amp; branch</label><input id="payB" maxlength="120" value="${esc(data.pay_bank || "")}"${dis}></div>
+          <div class="fld"><label for="payN">Account number (optional)</label><input id="payN" maxlength="24" inputmode="numeric" value="${esc(data.pay_number || "")}"${dis}></div>
+        </div>
+        ${sir ? `<button class="btn btn--ghost" type="button" id="paySave">Change the account…</button>` : `<p class="hint">Only Sir can change this.</p>`}
+      </div>`;
+    $("#paySave")?.addEventListener("click", async () => {
+      const p = { title: $("#payT").value, iban: $("#payI").value, bank: $("#payB").value, number: $("#payN").value };
+      if (!/^PK\d{2}[A-Z]{4}[0-9A-Z]{16}$/.test(p.iban.replace(/\s/g, "").toUpperCase())) return toast("That IBAN doesn't look right: PK, 2 digits, 4 letters, then 16 more.", 1);
+      if (!(await ask({ title: "Change the payment account?", text: `From now on every student pays to ${p.title.toUpperCase()} · ${p.iban.replace(/\s/g, "").toUpperCase()}. Slips sent to the old account will be marked for a check by eye.`, ok: "Continue" }))) return;
+      const f = await totpFactor(); if (!f) return toast("Set up your authenticator app first (Settings → 2-step sign-in).", 1);
+      const code = await ask({ title: "Enter the code from your authenticator app", text: "Changing the payment account needs a fresh code.", ok: "Check the code", input: { label: "6-digit code", placeholder: "123456" } });
+      if (!code || !/^\d{6}$/.test(String(code).trim())) return toast("Enter the 6-digit code.", 1);
+      const bad = await verifyCode(f.id, String(code).trim()); if (bad) return toast(bad, 1);
+      const { data: r, error } = await sb.rpc("pay_details_set", { p });
+      const why = { code_needed: "The code has expired. Try again.", title: "Add the account title.", iban: "That IBAN doesn't look right.", bank: "Add the bank and branch.", number: "That account number doesn't look right." };
+      if (error || !r || !r.ok) return toast(error ? error.message : why[r && r.reason] || "Couldn't change it.", 1);
+      toast("Saved. The website and the slip checker use the new account now."); loadShopSet();
+    });
     $("#shSave")?.addEventListener("click", async () => {
       const p = { month_checks: $("#shMonth").value, section_checks: $("#shSec").value, all_checks: $("#shAll").value, free_checks: $("#shFree").value, fee_ai_on: $("#shOn").value, fee_model: $("#shModel").value };
       const { error } = await sb.rpc("shop_settings_set", { p }); toast(error ? error.message : "Saved. The website shows the new numbers now.", !!error); loadShopSet();
