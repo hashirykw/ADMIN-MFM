@@ -95,7 +95,16 @@ Deno.serve(async (req) => {
   // renewing: matched to the student registered with this number; nothing else to fill in
   // the device and the one-time sign-in claim: the device that sent this signs in by itself once approved
   const device = txt(f, "device", 64), claim = txt(f, "claim", 64);
-  const { data: q, error: qe } = renew ? await admin.rpc("renewal_query", { p: {
+  // a lecture or notes order paid by bank transfer: the order is made here (prices worked out by the database), then the slip is attached
+  const order = txt(f, "purpose", 20) === "order";
+  let items: unknown = [];
+  try { items = JSON.parse(txt(f, "items", 2000) || "[]"); } catch { items = []; }
+  const { data: q, error: qe } = order ? await admin.rpc("submit_order", { p: {
+    kind: txt(f, "kind", 10), items, pay: "bank", delivery: txt(f, "delivery", 10), address: txt(f, "address", 240), city: txt(f, "city", 60),
+    campus_id: txt(f, "campusId", 40), campus: txt(f, "campus", 80), name: txt(f, "name", 80), phone: txt(f, "phone", 20), parent_phone: txt(f, "parentPhone", 20),
+    parent_name: txt(f, "parentName", 80), email: txt(f, "email"), session: txt(f, "session", 40), syllabus: txt(f, "syllabus", 10),
+    note: [proofType + " sent from the website", ref ? "Ref: " + ref : ""].filter(Boolean).join(" · "), device, claim, ip_hash: key.slice(2, 26),
+  } }) : renew ? await admin.rpc("renewal_query", { p: {
     phone: txt(f, "phone", 20), student_id: txt(f, "studentId", 20), month: txt(f, "month", 40),
     selfie: txt(f, "selfie", 160000), device, claim, renew_device: txt(f, "renewDevice", 80),
     note: [proofType, ref ? "Ref: " + ref : ""].filter(Boolean).join(" · "),
@@ -107,11 +116,12 @@ Deno.serve(async (req) => {
     join_code: txt(f, "joinCode", 12),
     // the GR / roll number, and the required live selfie (a small JPEG, base64)
     gr_no: txt(f, "grNo", 30), gr_kind: txt(f, "grKind", 20), gr_ack: txt(f, "grAck", 5), selfie: txt(f, "selfie", 160000),
+    parent_name: txt(f, "parentName", 80),
     ip_hash: key.slice(2, 26),
     note: [proofType + " sent from the website", ref ? "Ref: " + ref : ""].filter(Boolean).join(" · "),
   } });
   if (qe || !q?.ok) return json(req, { ok: false, reason: q?.reason ?? "server" }, q?.reason ? 400 : 500);
-  if (!renew) await admin.from("queries").update({ purpose: "reregister" }).eq("id", q.id);
+  if (!renew && !order) await admin.from("queries").update({ purpose: "reregister" }).eq("id", q.id);
 
   const d = new Date(), path = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}/${q.id}-${crypto.randomUUID().slice(0, 8)}.${kind.ext}`;
   const up = await admin.storage.from("slips").upload(path, bytes, { contentType: kind.type, upsert: false });
@@ -120,7 +130,7 @@ Deno.serve(async (req) => {
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (x) => x.toString(16).padStart(2, "0")).join("");
   const { data: rules } = await admin.rpc("fee_rules");
   const { error: ue } = await admin.from("queries").update({ slip_path: path, slip_kind: proofType, slip_ref: ref || null, slip_at: d.toISOString(),
-    slip_hash: hash, ai_state: rules?.on === false ? "off" : "waiting" }).eq("id", q.id);
+    slip_hash: hash, ai_state: rules?.on === false ? "off" : "waiting", ...(order ? { order_state: "new" } : {}) }).eq("id", q.id);
   if (ue) { console.error(ue); await admin.storage.from("slips").remove([path]); return json(req, { ok: false, reason: "server" }, 500); }
-  return json(req, { ok: true, id: q.id, first: q.first ?? null });
+  return json(req, { ok: true, id: q.id, first: q.first ?? null, amount: q.amount ?? null });
 });

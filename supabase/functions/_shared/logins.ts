@@ -155,6 +155,52 @@ Sir Fazil Maniya · O Level & IGCSE Islamiyat · mohammadfazilmaniya.com`;
   return { html, text };
 }
 
+// A short branded note for a paid order: notes ("we've received your payment") or more sections on an existing login.
+// deno-lint-ignore no-explicit-any
+export function orderMail(q: any, loginId: string | null) {
+  const cell = "font-family:Arial,Helvetica,sans-serif;";
+  const first = esc(String(q.name || "").split(" ")[0] || "there");
+  const rs = (n: number) => "Rs " + Number(n || 0).toLocaleString("en-PK");
+  const course = q.kind === "course";
+  const lines: string[] = course
+    ? (q.sections ?? []).map((x: string) => "Section " + x)
+    : (q.items ?? []).map((i: { title: string; q: number }) => `${i.title}${i.q > 1 ? " × " + i.q : ""}`);
+  const lead = course
+    ? `Your payment of ${rs(q.amount_rs)} is confirmed. These sections are now open in your student portal, with their paper checks, until your exam.`
+    : `Your payment of ${rs(q.amount_rs)} for order #${q.id} is confirmed. ` + (q.delivery === "campus"
+      ? `Your printed notes will be ready to collect at ${esc(q.campus_name || "your campus")}. Sir Fazil's team will message you on WhatsApp when they are.`
+      : `Sir Fazil's team will message you on WhatsApp to confirm your address and the delivery charge for your city, then send your notes.`);
+  const where = `${SITE}/portal`;
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>Payment confirmed</title></head>
+<body style="margin:0;padding:0;background:#F3F1EA">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F3F1EA"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#FFFFFF;border-radius:18px;overflow:hidden;border:1px solid #DCD8CB">
+  <tr><td style="background:#195739;padding:22px 28px;${cell}color:#FFFFFF"><div style="font-size:20px;font-weight:bold">Sir Fazil Maniya</div><div style="font-size:13px;opacity:.88;padding-top:2px">O Level &amp; IGCSE Islamiyat · Karachi</div></td></tr>
+  <tr><td style="${cell}padding:28px 28px 10px;color:#141A16;font-size:15px;line-height:1.6">
+    <p style="margin:0 0 6px;font-size:13px;color:#8A6A1F;font-weight:bold;letter-spacing:.6px;text-transform:uppercase">Payment confirmed · #${q.id}</p>
+    <p style="margin:0 0 14px;font-size:22px;font-weight:bold">Assalam o Alaikum ${first},</p>
+    <p style="margin:0 0 18px;color:#3A433D">${lead}</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F7F4EA;border:1px solid #D8CDA8;border-radius:14px">
+      ${lines.map((l) => `<tr><td style="${cell}padding:10px 18px;border-bottom:1px dashed #D8CDA8;font-size:14px;color:#141A16">${esc(l)}</td></tr>`).join("")}
+      <tr><td style="${cell}padding:12px 18px;font-size:14px;font-weight:bold;color:#141A16">Paid: ${rs(q.amount_rs)}</td></tr>
+    </table>
+    ${course && loginId ? `<p style="margin:18px 0 6px;color:#3A433D">Sign in with your usual ID <b style="font-family:'Courier New',monospace">${esc(loginId)}</b> and password.</p>
+    <table role="presentation" cellpadding="0" cellspacing="0" style="margin:10px 0 8px"><tr><td style="background:#195739;border-radius:12px"><a href="${where}" style="${cell}display:inline-block;padding:14px 26px;color:#FFFFFF;font-weight:bold;font-size:15px;text-decoration:none">Open my portal</a></td></tr></table>` : ""}
+  </td></tr>
+  <tr><td style="${cell}padding:14px 28px 24px;font-size:13px;color:#5A635C">Questions? WhatsApp Sir Fazil's team on <a href="https://wa.me/923332488819" style="color:#195739">0333 2488819</a>.</td></tr>
+  <tr><td style="${cell}background:#141A16;padding:16px 28px;font-size:12px;color:#BFB2A6">Sir Fazil Maniya · <a href="${SITE}" style="color:#D9BE7C;text-decoration:none">mohammadfazilmaniya.com</a></td></tr>
+</table></td></tr></table></body></html>`;
+  const text = `Assalam o Alaikum ${String(q.name || "").split(" ")[0] || "there"},
+
+${lead.replace(/<[^>]+>/g, "")}
+
+${lines.join("\n")}
+Paid: ${rs(q.amount_rs)}
+${course && loginId ? `\nSign in with your usual ID ${loginId}: ${where}\n` : ""}
+Questions? WhatsApp Sir Fazil's team on 0333 2488819.
+Sir Fazil Maniya · mohammadfazilmaniya.com`;
+  return { html, text };
+}
 
 // =====================================================================================
 // Making a student login (and their parent's), from a TA's tap or from an approved AI check
@@ -232,9 +278,9 @@ export async function createStudent(a: Actor, body: Record<string, unknown>): Pr
 }
 
 // ------------------------------------------------------------------ the email queue
-export async function queueMail(userId: string, queryId: number | null, to: string, kind: "welcome" | "reset") {
-  // one waiting email per person and kind: a newer one replaces it
-  await admin.from("mail_out").delete().eq("user_id", userId).eq("kind", kind).eq("state", "queued");
+export async function queueMail(userId: string | null, queryId: number | null, to: string, kind: "welcome" | "reset" | "order" | "course") {
+  // one waiting email per person and kind: a newer one replaces it (order emails are one per order)
+  if (userId && (kind === "welcome" || kind === "reset")) await admin.from("mail_out").delete().eq("user_id", userId).eq("kind", kind).eq("state", "queued");
   await admin.from("mail_out").insert({ user_id: userId, query_id: queryId, to_email: to, kind });
 }
 const karachiDayStart = () => { const k = new Date(Date.now() + 5 * 3600_000); k.setUTCHours(0, 0, 0, 0); return new Date(k.getTime() - 5 * 3600_000).toISOString(); };
@@ -250,6 +296,17 @@ export async function flushMail(max = 20): Promise<number> {
   const { data: rows } = await admin.from("mail_out").select("id, user_id, query_id, to_email, kind, tries").eq("state", "queued").order("at").limit(room);
   let sent = 0;
   for (const m of rows ?? []) {
+    if (m.kind === "order" || m.kind === "course") {
+      const { data: q } = await admin.from("queries").select("id, kind, name, items, sections, amount_rs, delivery, campus_id").eq("id", m.query_id).maybeSingle();
+      if (!q) { await admin.from("mail_out").update({ state: "failed", error: "order gone" }).eq("id", m.id); continue; }
+      const { data: c } = q.campus_id ? await admin.from("campuses").select("name").eq("id", q.campus_id).maybeSingle() : { data: null };
+      const { data: who } = m.user_id ? await admin.from("profiles").select("login_id").eq("id", m.user_id).maybeSingle() : { data: null };
+      const r = await sendMailFull(m.to_email, m.kind === "course" ? "New sections open in your portal · Sir Fazil Maniya" : `Payment confirmed · order #${q.id} · Sir Fazil Maniya`,
+        orderMail({ ...q, campus_name: c?.name }, who?.login_id ?? null));
+      if (r.ok) { sent++; await admin.from("mail_out").update({ state: "sent", sent_at: new Date().toISOString(), provider_id: r.id ?? null, tries: m.tries + 1 }).eq("id", m.id); }
+      else await admin.from("mail_out").update({ state: r.bad || m.tries >= 4 ? "failed" : "queued", tries: m.tries + 1, error: (r.error ?? "").slice(0, 300) }).eq("id", m.id);
+      continue;
+    }
     const { data: p } = await admin.from("profiles").select("login_id, full_name, role").eq("id", m.user_id).maybeSingle();
     const { data: pw } = await admin.rpc("login_copy_get", { p_user: m.user_id });
     if (!p || !pw) { await admin.from("mail_out").update({ state: "failed", error: "no login copy" }).eq("id", m.id); continue; }

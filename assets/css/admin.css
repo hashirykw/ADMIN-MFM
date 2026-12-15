@@ -1712,3 +1712,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--ember)!important;box-
 .ai-now[data-m="careful"]{box-shadow:inset 4px 0 0 oklch(55% .12 158)}
 .ai-now .btn{flex:none;white-space:nowrap}
 @media (max-width:560px){.ai-now{flex-direction:column;align-items:stretch}.ai-now .btn{width:100%}}
+/* Orders & checks tab (Dec 2026) */
+.sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px 18px;margin:6px 0 12px}
+.sh-grid .fld select{max-width:100%}
+.tbl-w{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ord-t td small{color:var(--muted)}
+.ord-a{display:flex;flex-wrap:wrap;gap:6px}
+.pill--bad{background:rgba(179,38,30,.12);color:#b3261e;border-color:rgba(179,38,30,.3)}
+.yr-card{border-color:rgba(179,38,30,.35)}

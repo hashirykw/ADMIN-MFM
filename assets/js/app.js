@@ -203,13 +203,14 @@
   /* Analytics is split into tabs, so Sir sees one part at a time */
   function anTab(k) {
     if (!$("#anTabs")) return;
-    const ok = ["overview", "activity", "ai", "cost", "asg", "parents", "queries"].includes(k) ? k : "overview";
+    const ok = ["overview", "activity", "ai", "cost", "asg", "parents", "queries", "shop"].includes(k) ? k : "overview";
     $$('[data-pane="insights"] > [data-tab]').forEach(el => el.classList.toggle("tab-off", el.dataset.tab !== ok));
     const bar = $(".ad__bar"); if (bar) document.documentElement.style.setProperty("--barH", bar.offsetHeight + "px");
     $$("#anTabs [data-tab]").forEach(b => { const on = b.dataset.tab === ok; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; });
     if (isAdmin()) try { localStorage.setItem("mfm-an-tab", ok); } catch (e) {}
     if (ok === "activity" && document.body.dataset.tab === "insights") loadAct();
     if (ok === "asg") asgLoad($('[data-pane="insights"] [data-asg]'));
+    if (ok === "shop") loadShop();
   }
   addEventListener("resize", () => { const bar = $(".ad__bar"); if (bar) document.documentElement.style.setProperty("--barH", bar.offsetHeight + "px"); });
   /* the same tabs on Papers, Students, Lectures, Crash course and Assistants: one section at a time, remembered per page.
@@ -4166,6 +4167,96 @@
     toast(`${data.count} student${data.count === 1 ? "" : "s"} have ${p.days} more days`); $("#extWhy").value = "";
   });
   { const old = LOAD.students; LOAD.students = (...a) => { fillExt().catch(() => {}); return old(...a); }; }
+
+
+  /* ================================================================= ORDERS, CHECKS, FREE CHECKS, READERS, NEW YEAR (0091–0093) */
+  const rsN = n => "Rs " + Number(n || 0).toLocaleString("en-PK");
+  const ORD = { new: "New", waiting_slip: "No slip yet", paid: "Paid", dispatched: "Sent", collected: "Collected", done: "Done", cancelled: "Cancelled" };
+  const SLIP = { waiting: "Slip being read", sent: "Slip being read", ok: "Payment right", doubtful: "Check the slip", not_slip: "Not a payment", unpaid: "Short or failed", dup: "Used before", old: "Old slip", failed: "Couldn't read", off: "Checker off" };
+  async function loadShop() { loadOrders(); loadShopSet(); loadFreeAdm(); loadReaders(); if (isSir()) loadYear(); }
+  async function loadOrders() {
+    const kind = $("#ordKind").value, st = $("#ordState").value;
+    let q = sb.from("queries").select("id, created_at, kind, name, phone, parent_phone, email, items, sections, amount_rs, pay_method, delivery, address, city, campus_id, order_state, ai_state, ai, exam_session, student_id, mail_state")
+      .in("kind", kind ? [kind] : ["course", "book"]).not("amount_rs", "is", null).order("created_at", { ascending: false }).limit(150);
+    if (st === "open") q = q.in("order_state", ["new", "paid", "dispatched"]); else if (st === "done") q = q.in("order_state", ["done", "collected", "cancelled"]);
+    const { data, error } = await q;
+    if (error) { $("#ordBody").innerHTML = `<p class="hint">${esc(error.message)}</p>`; return; }
+    if (!data || !data.length) { $("#ordBody").innerHTML = `<p class="hint">No orders here yet.</p>`; return; }
+    $("#ordBody").innerHTML = `<div class="tbl-w"><table class="tbl ord-t"><thead><tr><th>#</th><th>Who</th><th>What</th><th>Amount</th><th>How</th><th>State</th><th></th></tr></thead><tbody>${data.map(o => {
+      const what = o.kind === "course" ? "Lectures · " + (o.sections || []).map(x => "S" + x).join(", ") : (o.items || []).map(i => `${esc(i.title || i.id)}${i.q > 1 ? " ×" + i.q : ""}`).join("<br>");
+      const how = o.pay_method === "bank" ? "Bank transfer" : o.pay_method === "cod" ? "Cash on delivery" : "Pay at campus";
+      const where = o.delivery === "courier" ? `Courier · ${esc(o.city || "")}<br><small>${esc(o.address || "")}</small>` : o.delivery === "campus" ? `Collect · ${esc(campusName(o.campus_id) || "")}` : (o.exam_session ? esc(o.exam_session) : "");
+      const slip = o.pay_method === "bank" && o.ai_state ? `<br><span class="pill${o.ai_state === "ok" ? " pill--on" : ["doubtful", "unpaid", "dup", "not_slip", "old"].includes(o.ai_state) ? " pill--bad" : ""}" title="${esc((o.ai && o.ai.reason) || "")}">${SLIP[o.ai_state] || o.ai_state}</span>` : "";
+      const acts = o.kind === "book" ? ["dispatched", "collected", "done", "cancelled"].filter(x => x !== o.order_state).map(x => `<button class="mini" type="button" data-ord="${o.id}" data-st="${x}">${ORD[x]}</button>`).join("")
+        : (o.ai_state && o.ai_state !== "ok" && o.order_state !== "paid" ? `<button class="mini" type="button" data-grant="${o.id}">Payment is right: open the lectures</button>` : "");
+      return `<tr><td>${o.id}<br><small>${dt(o.created_at)}</small></td><td><b>${esc(o.name)}</b><br><small>${esc(o.phone)}${o.parent_phone ? " · parent " + esc(o.parent_phone) : ""}<br>${esc(o.email || "")}</small></td><td>${what}</td><td>${rsN(o.amount_rs)}</td><td>${how}<br><small>${where}</small>${slip}</td><td>${ORD[o.order_state] || o.order_state || ""}${o.mail_state === "sent" ? "<br><small>Email sent</small>" : ""}</td><td class="ord-a">${acts}</td></tr>`;
+    }).join("")}</tbody></table></div>`;
+  }
+  $("#ordKind").addEventListener("change", loadOrders); $("#ordState").addEventListener("change", loadOrders);
+  document.addEventListener("click", async e => {
+    const b = e.target.closest("[data-ord]");
+    if (b) { const { data } = await sb.rpc("order_set_state", { p_query: +b.dataset.ord, p_state: b.dataset.st, p_note: null }); toast(data && data.ok ? "Order updated" : "Couldn't update it", !(data && data.ok)); loadOrders(); return; }
+    const g = e.target.closest("[data-grant]");
+    if (g) {
+      if (!(await ask({ title: "Open these lectures by hand?", text: "Only if you've checked the money reached Sir's account. The student's login is made (or their sections added) and emailed.", ok: "Open them" }))) return;
+      const { data: s0 } = await sb.from("queries").select("student_id").eq("id", +g.dataset.grant).maybeSingle();
+      if (!s0 || !s0.student_id) { toast("Make the login from Queries first, then press this again.", 1); return; }
+      const { data } = await sb.rpc("course_grant", { p_query: +g.dataset.grant, p_student: s0.student_id }); toast(data && data.ok ? "Lectures opened" : "Couldn't open them", !(data && data.ok)); loadOrders();
+    }
+  });
+  let SHOP = null;
+  async function loadShopSet() {
+    const { data, error } = await sb.rpc("shop_settings"); if (error || !data) { $("#shopBody").innerHTML = `<p class="hint">${esc(error ? error.message : "Not available yet")}</p>`; return; }
+    SHOP = data; const sir = isSir(), dis = sir ? "" : " disabled";
+    $("#shopState").innerHTML = data.fee_ai_on === "on" ? `<span class="pill pill--on">Slip checker on</span>` : `<span class="pill">Slip checker off</span>`;
+    const num = (id, label, v, hint) => `<div class="fld"><label for="${id}">${label}</label><input id="${id}" type="number" min="0" max="300" value="${v}" style="max-width:100px"${dis}><span class="hint">${hint}</span></div>`;
+    $("#shopBody").innerHTML = `<div class="sh-grid">
+        ${num("shMonth", "Campus students · checks a month", data.month_checks, "Refills on the 1st of every month.")}
+        ${num("shSec", "Recorded lectures · checks per section", data.section_checks, "Until their exam.")}
+        ${num("shAll", "All 8 sections · checks", data.all_checks, "Instead of 8 × the per-section number.")}
+        ${num("shFree", "Free checks on the website", data.free_checks, "Per student, counted by number, email and phone.")}
+        <div class="fld"><label for="shOn">Slip checker</label><select id="shOn"${dis}><option value="on"${data.fee_ai_on === "on" ? " selected" : ""}>On: reads every slip</option><option value="off"${data.fee_ai_on !== "on" ? " selected" : ""}>Off: the team checks by eye</option></select></div>
+        <div class="fld"><label for="shModel">Which checker reads slips</label><select id="shModel"${dis}><option value="careful"${data.fee_model !== "standard" ? " selected" : ""}>Careful (Sonnet)</option><option value="standard"${data.fee_model === "standard" ? " selected" : ""}>Standard (Haiku), cheaper</option></select></div>
+      </div>
+      <p class="hint">Payments go to ${esc(data.pay_title)} · ${esc(data.pay_iban)} · ${esc(data.pay_bank)}</p>
+      ${sir ? `<button class="btn" type="button" id="shSave">Save</button>` : ""}`;
+    $("#shSave")?.addEventListener("click", async () => {
+      const p = { month_checks: $("#shMonth").value, section_checks: $("#shSec").value, all_checks: $("#shAll").value, free_checks: $("#shFree").value, fee_ai_on: $("#shOn").value, fee_model: $("#shModel").value };
+      const { error } = await sb.rpc("shop_settings_set", { p }); toast(error ? error.message : "Saved. The website shows the new numbers now.", !!error); loadShopSet();
+    });
+  }
+  async function loadFreeAdm() {
+    const { data, error } = await sb.rpc("free_check_admin"); if (error || !data) { $("#fcAdmBody").innerHTML = `<p class="hint">${esc(error ? error.message : "")}</p>`; return; }
+    $("#fcAdmN").textContent = `${data.month} this month · ${data.limit} each`;
+    const rows = data.rows || [];
+    $("#fcAdmBody").innerHTML = !rows.length ? `<p class="hint">No free checks yet.</p>` : `<div class="tbl-w"><table class="tbl"><thead><tr><th>#</th><th>Who</th><th>Exam</th><th>Type</th><th>State</th></tr></thead><tbody>${rows.map(r => `<tr><td>FC-${r.id}<br><small>${dt(r.at)}</small></td><td><b>${esc(r.name)}</b><br><small>${esc(r.phone)} · ${esc(r.phone2)}<br>${esc(r.email)}</small></td><td>${esc(r.exam || "")}<br><small>${esc(r.session || "")}</small></td><td>${r.mode === "team" ? "Team, 24 h" : "Instant"}</td><td>${esc(r.status || "")}${r.marks != null ? `<br><b>${r.marks}/${r.max ?? ""}</b>` : ""}${r.seen ? "<br><small>Seen</small>" : ""}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+  async function loadReaders() {
+    const { data, error } = await sb.from("readers").select("id, created_at, name, phone, email, opens, last_at, blocked").order("created_at", { ascending: false }).limit(200);
+    if (error) { $("#rdBody").innerHTML = `<p class="hint">${esc(error.message)}</p>`; return; }
+    $("#rdN").textContent = `${(data || []).length}${(data || []).length === 200 ? "+" : ""} readers`;
+    $("#rdBody").innerHTML = !(data || []).length ? `<p class="hint">Nobody has opened the free notes yet.</p>` : `<div class="tbl-w"><table class="tbl"><thead><tr><th>Who</th><th>Since</th><th>Visits</th><th></th></tr></thead><tbody>${data.map(r => `<tr><td><b>${esc(r.name)}</b><br><small>${esc(r.phone)} · ${esc(r.email)}</small></td><td>${dt(r.created_at)}${r.last_at ? `<br><small>last ${dt(r.last_at)}</small>` : ""}</td><td>${r.opens}</td><td>${isSir() ? `<button class="mini" type="button" data-rdblock="${r.id}" data-b="${r.blocked ? 0 : 1}">${r.blocked ? "Unblock" : "Block"}</button>` : r.blocked ? "Blocked" : ""}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+  document.addEventListener("click", async e => { const b = e.target.closest("[data-rdblock]"); if (!b) return; const { error } = await sb.from("readers").update({ blocked: b.dataset.b === "1" }).eq("id", +b.dataset.rdblock); toast(error ? error.message : "Saved", !!error); loadReaders(); });
+  async function loadYear() {
+    $("#yrCard").hidden = false;
+    const { data } = await sb.rpc("year_preview");
+    if (!data) { $("#yrBody").innerHTML = `<p class="hint">Not available yet.</p>`; return; }
+    $("#yrBody").innerHTML = `<div class="kv fee-kv"><div><b>${data.students}</b><span>students</span></div><div><b>${data.parents}</b><span>parents</span></div><div><b>${data.papers}</b><span>papers</span></div><div><b>${data.queries}</b><span>forms and orders</span></div><div><b>${data.free_checks}</b><span>free checks</span></div></div>
+      ${data.two_step ? `<button class="btn btn--bad" type="button" id="yrGo">Start a new year…</button>` : `<p class="hint">Set up your authenticator app first (Settings → 2-step sign-in). Starting a new year needs a code from it.</p>`}`;
+    $("#yrGo")?.addEventListener("click", startYear);
+  }
+  async function startYear() {
+    if (!(await ask({ title: "Start a new year?", text: "Every student and parent login is deleted, with their papers, marks, checks, attendance, fee slips, orders, free checks and messages. Nobody can undo this, not even the developer. Do this only after the CIE exams, once results and records are saved.", ok: "Continue", danger: true }))) return;
+    const f = await totpFactor(); if (!f) return toast("Set up your authenticator app first.", 1);
+    const code = await ask({ title: "Enter the code from your authenticator app", text: "The 6-digit code for Sir Fazil's admin.", ok: "Check the code", input: { label: "6-digit code", placeholder: "123456" } });
+    if (!code || !/^\d{6}$/.test(String(code).trim())) return toast("Enter the 6-digit code.", 1);
+    const bad = await verifyCode(f.id, String(code).trim()); if (bad) return toast(bad, 1);
+    if (!(await ask({ title: "Last check: delete this year's students?", text: "Type START NEW YEAR to confirm.", ok: "Start the new year", danger: true, word: "START NEW YEAR" }))) return;
+    const { data, error } = await sb.rpc("start_new_year", { p_confirm: "START NEW YEAR" });
+    if (error || !data || !data.ok) return toast(error ? error.message : data && data.reason === "code_needed" ? "The code has expired. Start again." : "Couldn't start the new year.", 1);
+    toast(`New year started: ${data.students} students and ${data.parents} parents removed.`); loadShop(); loadStats && loadStats();
+  }
 
   /* ================================================================= INSTALL AS APP */
   let deferred = null;
