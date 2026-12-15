@@ -1,0 +1,98 @@
+# HANDOVER: read this first (state on 16 Dec 2026)
+
+This file is for whoever continues the work (another Claude account or a developer). It covers **both repos**:
+
+| Repo | What | Hosting | Branch that is live |
+|---|---|---|---|
+| `hashirykw/MFM` | Public website + student / parent portal, mohammadfazilmaniya.com | Vercel, deploys `main` | `main` |
+| `hashirykw/ADMIN-MFM` (this repo) | Admin panel (admin.mohammadfazilmaniya.com) + **all Supabase SQL and edge functions** | Vercel, deploys `main` | `main` |
+
+Supabase project: **MFM**, id `xgrqzlfmnkdosbaahkvn` (`https://xgrqzlfmnkdosbaahkvn.supabase.co`).
+The website's publishable key is in `MFM/config.js` (safe to be public; RLS protects data).
+
+The client is **Sir Mohammad Fazil Maniya** (O Level Islamiyat 2058 / IGCSE 0493, Karachi). The work is done for him by
+**Sharjeel (Nexlyr)**, who gives the instructions.
+
+## Standing rules from Sharjeel (follow them)
+
+1. **Push finished changes straight to `main`** in both repos. Don't stop to ask first.
+2. **No push notifications or "done" pings** to any device. Just reply in the chat, briefly.
+3. **Students must never see the word "AI"** anywhere on the website or portal, with one exception: the phrase
+   *"Instant check through our trained AI, in 30 minutes"*. The other choice is *"Checked by an experienced team within
+   24 hours"*. Run `node tools/check-wording.mjs` in the MFM repo before every push. It must pass.
+   (The admin panel, for Sir and his team, may say AI.)
+4. Keep the **GR / roll number** in campus registration. Sharjeel insisted on it.
+5. Notifications, pop-ups and cards must match **the website theme**: grid paper `rgba(20,26,22,.045)` 22px lines,
+   ink `#141A16`, green `#195739`, white cards, Archivo Wide uppercase headings + Archivo body. **Not** green-and-gold.
+6. Replies to Sharjeel: short. He often writes from his phone.
+
+## How to apply changes
+
+- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0097**) and apply it with the Supabase MCP
+  `apply_migration` tool (it can ask for a confirmation that only shows in the Claude **desktop** app; if it times out,
+  ask Sharjeel to open the chat on his computer). Don't push DDL through `execute_sql`.
+  Many migrations patch existing functions by text replacement of `pg_get_functiondef(...)`; they raise an
+  exception if the anchor text isn't found. Keep that pattern.
+- **Edge functions** (`supabase/functions/*`): deploy with the MCP `deploy_edge_function`, **`verify_jwt: false` for all of
+  them** (they check their own secrets or origins). `slip-check` is deployed with entrypoint `slip-check/index.ts` and
+  files `slip-check/index.ts`, `slip-check/cors.ts`, `_shared/logins.ts`. `fee-slip` and `push` use `index.ts` + `cors.ts`.
+  `ai-mark` is a single `index.ts`. (The deployed copies of slip-check, logins.ts and ai-mark had comment lines removed to fit
+  the tool; behaviour is identical to the repo.) `admin-users` also imports `_shared/logins.ts` (last deployed before the
+  Dec 2026 changes; redeploy it if you change `createStudent`).
+- Syntax-check TypeScript before deploying (Deno may not be installable in the sandbox):
+  a small Node script with `typescript.transpileModule` and `reportDiagnostics` works.
+- Settings live in `private.settings` (key/value). Read them in SQL with `private.ai_setting('key','default')`.
+
+## What is live now (applied 15–16 Dec 2026)
+
+Migrations **0091–0096** are applied. Edge functions deployed: `fee-slip` v3, `slip-check` v3, `push` v1 (new),
+`ai-mark` v2. VAPID push keys were created (`push {"init":true}` returned ready). The Gmail sender is connected
+(`gmail_hook_url` + `gmail_hook_secret` in `private.settings`; a test email went out "via gmail").
+
+| Migration | What it does |
+|---|---|
+| 0091 free_checks | Free answer checks for website visitors (5 each by default, setting `free_checks`): hidden "Free checks (website)" student, `public.free_checks`, uploads to `papers/free/<device>/`, RPCs `free_check_submit / lookup / status / seen / admin / set_limit`. |
+| 0092 courses_orders_year | Prices in `public.shop_items` (section Rs 3,000; Paper 1 or 2 Rs 11,000; all 8 Rs 20,000; notes packs Rs 2,000, full Study Pack Rs 8,000). Recorded-lecture buyers (`kind 'course'`): only their sections open, 10 checks per section / 100 for all 8, until their exam (`course_until`). Campus students: 20 checks a month. Upgrades pay only the difference. Notes orders (`kind 'book'`): bank+slip, cash on delivery or pay at campus. `order_quote`, `submit_order`, `course_grant`, `order_set_state`, `shop_settings(_set)`. **Start new year** (`start_new_year('START NEW YEAR')`, Sir only, fresh TOTP code within 10 min) wipes students, parents, papers, queries, free checks, etc. |
+| 0093 free_notes_reader | Free online reading of Sir's 4 notes booklets: `public.readers`, `reader_join`, `reader_ok` (used by `MFM/api/book.js`). |
+| 0094 broadcasts_visitor_push | Website visitors can allow notifications (`visitor_push`); Sir sends notifications from the admin panel (`broadcasts`, `broadcast_create/cancel/admin`), day-before reminders at 6 pm, cron `broadcast-tick` every 5 min. |
+| 0095 notes_knowledge | `public.note_chunks` + `notes_for()`: Sir's notes / model answers / marking schemes as the checker's reference (**table is still empty**, see To do). |
+| 0096 events | Crash courses **and** workshops in `crash_courses` (kind, campus/online, dates or "when" text, weeks, time, venue, area, Maps link, joining link, fee, seats, sign-ups open). `events_public()` for the website, `event_register(p)` for sign-ups, `event_signups()` for the team, pass states (`paid` → `pass_sent`). Payment account: `pay_details()` (public) and `pay_details_set(p)` (Sir + fresh authenticator code). Seeded: "16-week crash course" (Starts January 2027, the 5 evening campuses) and "Exam workshop" (online, third week of April 2027, fee not set). |
+
+## The main flows
+
+- **Fee slips / payments** (`fee-slip` → `slip-check`): the website uploads a slip to the private `slips` bucket and
+  makes the query. Every 15 minutes (cron `slip-tick`) `slip-check` batches waiting slips to Claude (model by setting
+  `fee_model`: `standard` = Haiku, `careful` = Sonnet) and judges them:
+  - campus registrations: slip is real and recent (amount not checked, campus fees differ) → login made + emailed;
+    a bad selfie still lets the email go.
+  - orders to Sir's account (lectures, notes, paid online events): exact amount or more, payee = the account in
+    `pay_title/pay_iban/pay_bank`, successful, not reused, not edited, within `order_slip_days`.
+    Lectures → login + sections opened + email. Notes → order `paid` + email. Events → `paid` + "seat confirmed" email; a
+    TA then sends the **pass** on WhatsApp from the admin panel (Crash & workshops → Sign-ups & passes) and marks it sent.
+- **Emails** go from Sir's Gmail (`fazil.maniya89@gmail.com`) through the Apps Script web app in `tools/gmail-sender.gs`
+  (deployed by Sharjeel; URL + secret in settings). Fallback: Resend if `RESEND_API_KEY` is set. Daily cap `fee_mail_cap`.
+- **Paper checking** (`ai-mark`): Cambridge levels; model answer about 450–550 words for 10-mark part (a), 120–180 for
+  part (b) (Sir's rule: ~500 words, 2.5–3 pages). It looks up `notes_for()` and uses Sir's own material when present.
+- **Payment account**: Sir changes it in the admin panel (Analytics → Orders & checks → "Account all payments go to",
+  needs his authenticator code). The website's bank card (`MFM/config.js` → `C.payCard`) reads `pay_details()` live, and
+  the slip checker matches against it.
+
+## Admin panel map (assets/js/app.js, index.html)
+
+- Crash & workshops pane (`data-pane="crash"`): tabs Add or edit / All of them / **Sign-ups & passes**. TAs see only the
+  sign-ups tab ("Workshop passes" in their menu).
+- Analytics → **shop** tab: orders, check allowances, free checks, readers, payment account, **Start new year**.
+- Analytics → **notify** tab: send a notification (phone preview), sent / scheduled list.
+
+## To do / waiting on Sharjeel or Sir
+
+1. **Load Sir's notes into `note_chunks`** so the checker writes model answers in his words:
+   `tools/notes-ingest.py --site https://mohammadfazilmaniya.com --pass <48-hex reading pass> --books nt-...`
+   (make a reading pass by joining the free reader on the site; the script OCRs each page with tesseract, 1.7 s per page,
+   and writes `notes.sql`; load it with `execute_sql` in chunks). The **workbooks / marking schemes** need PDFs from Sir
+   or the `BOOKS_KEY` from Vercel (`--pdf book=path`).
+2. **Crash course details**: exact start date, timings, venues, Maps links and fee: Sir enters them in the admin panel.
+   **Workshop**: about 4 days in the third week of April 2027, paid, fee not decided; Sir sets dates, days, time and fee.
+3. Facebook: the site uses the share link `https://www.facebook.com/share/1A18qs2DM8/`. Sharjeel wants the
+   "Islamiyat with MFM" page (2.3K followers); swap in its direct link in `MFM/config.js` and the footers when he sends it.
+4. Optional: redeploy `admin-users` so it carries the latest `_shared/logins.ts`.

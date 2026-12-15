@@ -1,5 +1,8 @@
 # Sir Fazil Maniya — Teacher Portal (ADMIN-MFM)
 
+> **Continuing this project? Read `HANDOVER.md` first.**
+
+
 Private admin panel for **mohammadfazilmaniya.com** (Sir Fazil Maniya · O Level Islamiyat 2058 / IGCSE 0493),
 served at **admin.mohammadfazilmaniya.com**. Static site (no build step) on Vercel, with Supabase for auth, data and
 server functions.

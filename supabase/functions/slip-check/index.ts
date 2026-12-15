@@ -131,7 +131,7 @@ Reply with JSON only:
  "paid_on": "YYYY-MM-DD"|null,
  "reference": string|null (transaction ID, STAN, reference or receipt number),
  "issuer": string|null (the sending bank or wallet),
- "payee_match": "yes"|"no"|"unclear" (yes = the receiver's name is MOHAMMAD FAZIL MANIYA or the IBAN or account number matches, even partly masked; no = clearly someone else),
+ "payee_match": "yes"|"no"|"unclear" (yes = the receiver's name is ${title} or the IBAN or account number matches, even partly masked; no = clearly someone else),
  "status": "successful"|"pending"|"failed"|"unclear",
  "edited_signs": true|false (true only for clear signs of editing: pasted-over numbers, mismatched fonts, misaligned text, a screenshot of a screenshot with changed figures),
  "reason": "one short sentence for the team, plain English"}`;
