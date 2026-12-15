@@ -216,7 +216,7 @@ ${scheme(syl, task)}${otherScheme(syl, task)}
 - List every factual slip in 'basic_errors' (wrong name, date, place, event, attribution) as 'wrong words -> correction', and group what held the answer back in 'error_kinds'.
 - 'good' points say what earned marks; 'fix' points say what lost marks and how to fix it (the missing names, dates, events, the reason or example part (b) needed).
 - Keep it tight (students read this on a phone): a 2-sentence summary, at most 6 points with 1-2 sentence comments, and up to 3 short next steps.
-- The model answer must be original, accurate, at A* standard and the right length for the marks: about 250-350 words for a 10-mark part (a), about 80-120 words for a 4-mark part (b), and for Question 1 a short paragraph per passage or Hadith for each part. Use honorifics respectfully (the Prophet, peace be upon him) and quote only short, well-known verses or Hadiths you are sure of, with their reference.
+- The model answer must be accurate, at A* standard and the right length for the marks: about 450-550 words for a 10-mark part (a) (Sir Fazil's rule: around 500 words, 2.5 to 3 handwritten pages), about 120-180 words for a 4-mark part (b), and for Question 1 a short paragraph per passage or Hadith for each part. Use honorifics respectfully (the Prophet, peace be upon him) and quote only short, well-known verses or Hadiths you are sure of, with their reference.
 - If the answer is handwritten, read it carefully; if parts are unreadable, say so and lower your confidence.
 - Confidence 'low' if you can't read it well, the question is unclear, or the marks sit on a level boundary.
 - Set 'flag' if the answer is off-task, mostly copied, empty, or inappropriate.
@@ -537,6 +537,28 @@ async function finish(ctx: Ctx, s: any, p: Prep, model: string, j: any, booking:
   return { ok: true, status, marks: m, max, cost_rs: cost };
 }
 
+// The parts of Sir Fazil's notes (and his model answers and marking schemes) that match the question, found by
+// the database's text search (note_chunks, 0095). Empty until the notes are loaded; never more than ~4,000 words.
+async function notesFor(question: string, syllabus: string): Promise<string> {
+  const q = question.replace(/\(The question is in the first[^)]*\)/g, "").trim();
+  if (q.length < 12) return "";
+  try {
+    const { data } = await db.rpc("notes_for", { p_text: q.slice(0, 1200), p_syllabus: syllabus || "2058", p_limit: 6 });
+    const rows = (data ?? []) as { kind: string; title: string; body: string; book: string; pages: string }[];
+    if (!rows.length) return "";
+    let words = 0; const parts: string[] = [];
+    for (const r of rows) {
+      const w = r.body.split(/\s+/).length; if (words + w > 4200) break; words += w;
+      parts.push(`[${r.kind === "model_answer" ? "Sir Fazil's model answer" : r.kind === "marking_scheme" ? "Marking scheme" : r.kind === "examiner" ? "Examiner report" : "Sir Fazil's notes"} · ${r.title}${r.pages ? " · " + r.pages : ""}]\n${r.body}`);
+    }
+    return `\n\nSIR FAZIL'S OWN MATERIAL FOR THIS QUESTION (from his notes, workbooks and marking schemes). Use it as the reference:
+- Judge accuracy and completeness against it: the events, names, dates, order and key terms he teaches are what a Level 4 answer needs. Never mark a point wrong only because his notes word it differently.
+- Write the model answer the way Sir Fazil writes: his order of points, his headings and key phrases, his references. Where his material has a long model answer, condense it to the length above rather than inventing a new one. Do not mention that you used notes.
+- In 'fix' points, name the specific points from his notes the student left out.
+${parts.join("\n\n")}`;
+  } catch { return ""; }
+}
+
 // choose the model, book what it could cost, and build the instructions. factor 0.5 = a batch (half price)
 async function plan(ctx: Ctx, s: any, p: Prep, content: unknown[], factor: number) {
   const want = wantOf(s, ctx);
@@ -550,6 +572,9 @@ async function plan(ctx: Ctx, s: any, p: Prep, content: unknown[], factor: numbe
     const g = String(mk?.guidance ?? "").trim();
     if (g) notes = `\n\nSir Fazil's notes for this mock, written after he checked its first papers himself. Follow them closely; they come before your general habits, but never against the mark scheme:\n${g.slice(0, 3000)}`;
   }
+  // Sir Fazil's own notes for this topic (0095): the facts, order and wording the marking and the model answer follow
+  const book = await notesFor(p.question || String(s.paper ?? ""), s.syllabus ?? "");
+  if (book) notes += book;
   const sys = (m: string) => sysBase(m) + notes;
   let system = sys(model);
   const counted = await countTokens(ctx.key, model, system, content);

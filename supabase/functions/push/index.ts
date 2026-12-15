@@ -33,13 +33,29 @@ const same = (a: string, b: string) => {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
   if (req.method !== "POST") return json(req, { ok: false }, 405);
-  let body: { id?: number; init?: boolean } = {};
+  let body: { id?: number; init?: boolean; broadcast?: number } = {};
   try { body = await req.json(); } catch { return json(req, { ok: false }, 400); }
   const cfg = await config();
   if (body.init) return json(req, { ok: true, ready: !!cfg.vapid_public });
 
   // only the database may ask for a delivery
   if (!same(req.headers.get("x-push-secret") ?? "", cfg.push_hook_secret ?? "")) return json(req, { ok: false }, 403);
+  // one of Sir's notifications to website visitors (0094): every saved phone that wants this kind
+  if (body.broadcast) {
+    const { data: b } = await db.rpc("broadcast_targets", { p_id: Number(body.broadcast) });
+    if (!b || !b.subs?.length) return json(req, { ok: true, sent: 0 });
+    webpush.setVapidDetails("https://mohammadfazilmaniya.com", cfg.vapid_public!, cfg.vapid_private!);
+    const payload = JSON.stringify({ title: b.title, body: b.body ?? "", url: "https://mohammadfazilmaniya.com" + (b.link ?? "/"), tag: "mfm-" + b.kind + ":" + body.broadcast, kind: b.kind });
+    let sent = 0;
+    for (let i = 0; i < b.subs.length; i += 50) {
+      await Promise.all(b.subs.slice(i, i + 50).map(async (s: { endpoint: string; p256dh: string; auth: string }) => {
+        try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 60 * 60 * 24, urgency: "normal" }); sent++; }
+        catch (e) { const code = (e as { statusCode?: number }).statusCode; if (code === 404 || code === 410) await db.rpc("visitor_push_drop", { p_endpoint: s.endpoint }); }
+      }));
+    }
+    await db.rpc("broadcast_sent", { p_id: Number(body.broadcast), p_n: sent });
+    return json(req, { ok: true, sent });
+  }
   const id = Number(body.id);
   if (!Number.isFinite(id)) return json(req, { ok: false }, 400);
   const { data: t } = await db.rpc("push_targets", { p_id: id });
@@ -47,7 +63,7 @@ Deno.serve(async (req) => {
 
   webpush.setVapidDetails("https://mohammadfazilmaniya.com", cfg.vapid_public!, cfg.vapid_private!);
   const site = t.role === "admin" || t.role === "assistant" ? "https://admin.mohammadfazilmaniya.com" : "https://mohammadfazilmaniya.com";
-  const payload = JSON.stringify({ title: t.title, body: t.body ?? "", url: site + (t.link ?? "/"), tag: t.kind + ":" + id });
+  const payload = JSON.stringify({ title: t.title, body: t.body ?? "", url: site + (t.link ?? "/"), tag: t.kind + ":" + id, kind: t.kind });
   let sent = 0;
   await Promise.all(t.subs.map(async (s: { endpoint: string; p256dh: string; auth: string }) => {
     try {

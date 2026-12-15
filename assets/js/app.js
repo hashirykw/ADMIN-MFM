@@ -203,7 +203,7 @@
   /* Analytics is split into tabs, so Sir sees one part at a time */
   function anTab(k) {
     if (!$("#anTabs")) return;
-    const ok = ["overview", "activity", "ai", "cost", "asg", "parents", "queries", "shop"].includes(k) ? k : "overview";
+    const ok = ["overview", "activity", "ai", "cost", "asg", "parents", "queries", "shop", "notify"].includes(k) ? k : "overview";
     $$('[data-pane="insights"] > [data-tab]').forEach(el => el.classList.toggle("tab-off", el.dataset.tab !== ok));
     const bar = $(".ad__bar"); if (bar) document.documentElement.style.setProperty("--barH", bar.offsetHeight + "px");
     $$("#anTabs [data-tab]").forEach(b => { const on = b.dataset.tab === ok; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; });
@@ -211,6 +211,7 @@
     if (ok === "activity" && document.body.dataset.tab === "insights") loadAct();
     if (ok === "asg") asgLoad($('[data-pane="insights"] [data-asg]'));
     if (ok === "shop") loadShop();
+    if (ok === "notify") loadBc();
   }
   addEventListener("resize", () => { const bar = $(".ad__bar"); if (bar) document.documentElement.style.setProperty("--barH", bar.offsetHeight + "px"); });
   /* the same tabs on Papers, Students, Lectures, Crash course and Assistants: one section at a time, remembered per page.
@@ -4257,6 +4258,35 @@
     if (error || !data || !data.ok) return toast(error ? error.message : data && data.reason === "code_needed" ? "The code has expired. Start again." : "Couldn't start the new year.", 1);
     toast(`New year started: ${data.students} students and ${data.parents} parents removed.`); loadShop(); loadStats && loadStats();
   }
+
+
+  /* ================================================================= SEND A NOTIFICATION (0094) */
+  const AUD = { everyone: "Everyone", visitors: "Website visitors", students: "Students", parents: "Parents" };
+  const BK = { news: "News", crash: "Crash course", workshop: "Workshop", reminder: "Day-before reminder" };
+  const bcPrev = () => { $("#bcPT").textContent = $("#bcTitle").value.trim() || "Your title"; $("#bcPB").textContent = $("#bcBody").value.trim() || "Your message"; $("#bcTn").textContent = $("#bcTitle").value.length + "/70"; $("#bcBn").textContent = $("#bcBody").value.length + "/220"; };
+  ["#bcTitle", "#bcBody"].forEach(x => $(x).addEventListener("input", bcPrev));
+  $("#bcWhen").addEventListener("change", () => { $("#bcAtF").hidden = $("#bcWhen").value !== "later"; });
+  $("#bcKind").addEventListener("change", () => { if ($("#bcKind").value === "crash") $("#bcLink").value = "/crash-course"; });
+  async function loadBc() {
+    const { data, error } = await sb.rpc("broadcast_admin");
+    if (error || !data) { $("#bcList").innerHTML = `<p class="hint">${esc(error ? error.message : "Not available yet")}</p>`; return; }
+    $("#bcReach").innerHTML = `<span class="pill">${data.visitors} visitors</span> <span class="pill">${data.students} students</span> <span class="pill">${data.parents} parents</span>`;
+    const rows = data.rows || [];
+    $("#bcList").innerHTML = !rows.length ? `<p class="hint">Nothing sent yet.</p>` : `<div class="tbl-w"><table class="tbl"><thead><tr><th>When</th><th>Notification</th><th>To</th><th>Reached</th><th></th></tr></thead><tbody>${rows.map(r => `<tr><td>${dt(r.send_at)}<br><small>${r.cancelled ? "Cancelled" : r.sent_at ? "Sent" : "Scheduled"}</small></td><td><span class="pill">${BK[r.kind] || r.kind}</span><br><b>${esc(r.title)}</b>${r.body ? `<br><small>${esc(r.body)}</small>` : ""}</td><td>${AUD[r.audience] || r.audience}</td><td>${r.sent_at ? `${r.sent_people} people · ${r.sent_phones} phones` : "—"}</td><td>${!r.sent_at && !r.cancelled ? `<button class="mini" type="button" data-bccancel="${r.id}">Cancel</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+  $("#bcF").addEventListener("submit", async e => {
+    e.preventDefault();
+    const title = $("#bcTitle").value.trim(); if (title.length < 3) return toast("Add a title", 1);
+    const later = $("#bcWhen").value === "later", at = $("#bcAt").value, ev = $("#bcEv").value;
+    if (later && !at) return toast("Pick when to send it", 1);
+    const p = { kind: $("#bcKind").value, audience: $("#bcAud").value, title, body: $("#bcBody").value.trim(), link: $("#bcLink").value,
+      send_at: later ? new Date(at).toISOString() : null, event_at: ev ? new Date(ev).toISOString() : null };
+    if (!(await ask({ title: later ? "Schedule this notification?" : "Send this notification now?", text: `“${title}” to ${AUD[p.audience].toLowerCase()}${ev ? ", with a reminder the day before the event" : ""}.`, ok: later ? "Schedule" : "Send" }))) return;
+    const { data, error } = await sb.rpc("broadcast_create", { p });
+    if (error || !data || !data.ok) return toast(error ? error.message : "Couldn't send it", 1);
+    toast(later ? "Scheduled" : "Sent"); $("#bcF").reset(); $("#bcAtF").hidden = true; bcPrev(); loadBc();
+  });
+  document.addEventListener("click", async e => { const b = e.target.closest("[data-bccancel]"); if (!b) return; const { data } = await sb.rpc("broadcast_cancel", { p_id: +b.dataset.bccancel }); toast(data && data.ok ? "Cancelled" : "Couldn't cancel", !(data && data.ok)); loadBc(); });
 
   /* ================================================================= INSTALL AS APP */
   let deferred = null;
