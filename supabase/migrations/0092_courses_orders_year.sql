@@ -15,7 +15,8 @@
 --     Delivery charges depend on the city and are agreed on WhatsApp.
 --  4. Checks: campus students 20 a month (refills on the 1st); section buyers 10 per section, 100 for all 8,
 --     until their exam. Sir changes these from the admin panel.
---  5. Campus sign-up: parent's name optional, parent's WhatsApp required (different from the student's), no GR.
+--  5. Campus sign-up: student's name, parent's name (optional), both WhatsApp numbers (different), email, campus code,
+--     GR number, selfie and fee slip.
 --     New-student leads give two WhatsApp numbers.
 --  6. Campus fees differ, so a campus slip's amount isn't checked (fee_min_rs 0). Course and notes slips must
 --     show the exact amount paid to Sir's account.
@@ -360,14 +361,12 @@ begin
     || ' || case when new.amount_rs is not null then ''Rs '' || to_char(new.amount_rs, ''FM999,999'') || '' · '' else '''' end');
 end $mig$;
 
--- ---------------------------------------------------------------- 5. campus sign-up: no GR, parent's name kept, two numbers for leads
+-- ---------------------------------------------------------------- 5. campus sign-up: parent's name kept, two numbers for leads (GR stays required)
 do $mig$
 declare d text := pg_get_functiondef('public.submit_query'::regproc);
 begin
-  if position('xa: 0092' in d) > 0 then return; end if;
-  -- GR / roll number is no longer asked
-  if position('if v_student and private.gr_norm(v_gr) is null then' in d) = 0 then raise exception 'submit_query changed (gr)'; end if;
-  d := replace(d, 'if v_student and private.gr_norm(v_gr) is null then', 'if false and private.gr_norm(v_gr) is null then -- xa: 0092 GR not asked');
+  if position('p->>''parent_name''' in d) > 0 then return; end if;
+  -- the GR / roll number stays required for campus students
   -- a new-student lead gives a second WhatsApp number (a parent's), different from their own
   if position('  if v_student then' || E'\n' || '    if v_parent is null' in d) = 0 then raise exception 'submit_query changed (parent)'; end if;
   d := replace(d, '  if v_student then' || E'\n' || '    if v_parent is null',
