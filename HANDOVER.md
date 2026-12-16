@@ -98,3 +98,8 @@ Migrations **0091–0098** are applied. Edge functions deployed: `fee-slip` v3, 
 3. Facebook: the site uses the share link `https://www.facebook.com/share/1A18qs2DM8/`. Sharjeel wants the
    "Islamiyat with MFM" page (2.3K followers); swap in its direct link in `MFM/config.js` and the footers when he sends it.
 4. Optional: redeploy `admin-users` so it carries the latest `_shared/logins.ts`.
+
+## 17 Dec 2026: topics from Sir's notes
+- The lecture form's Topic list offers the 8 notes sections, and Title suggests that section's topics, named exactly as in Sir's notes
+  (`assets/js/notes-topics.js`, a copy of the website's `assets/folio/notes-topics.js`; keep them the same). Existing lectures were renamed
+  to "The First Islamic Community" to match. The student portal still finds lectures saved under the older section names.

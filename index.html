@@ -492,8 +492,8 @@
               <label class="chk"><input type="checkbox" value="0493" checked>IGCSE 0493</label>
               <button class="mini" type="button" id="lAll">Untick all</button></div></div>
           <div class="grid2">
-            <div class="fld"><label for="lTopic">Topic <small class="muted">optional: students filter by it. Left empty, it goes under "Class activity".</small></label><input id="lTopic" list="lTopics" placeholder="e.g. Life of the Prophet"><datalist id="lTopics"></datalist></div>
-            <div class="fld"><label for="lTitle">Title <span class="rq">*</span></label><input id="lTitle" placeholder="Summary: picking the content points"></div>
+            <div class="fld"><label for="lTopic">Topic <small class="muted">optional: the section, named as in your notes. Students filter by it. Left empty, it goes under "Class activity".</small></label><input id="lTopic" list="lTopics" placeholder="e.g. The Life of the Holy Prophet ﷺ"><datalist id="lTopics"></datalist></div>
+            <div class="fld"><label for="lTitle">Title <span class="rq">*</span></label><input id="lTitle" list="lTitles" placeholder="Pick a topic from your notes, or type a title"><datalist id="lTitles"></datalist></div>
           </div>
           <div class="grid2" id="lYtBox">
             <div class="fld"><label for="lYt">YouTube link <span class="rq">*</span></label><input id="lYt" placeholder="https://youtu.be/…" spellcheck="false" autocomplete="off"></div>
@@ -704,6 +704,7 @@
 
 <script src="/assets/js/config.js"></script>
 <script src="/assets/js/supabase.js"></script>
+<script src="/assets/js/notes-topics.js"></script>
 <script src="/assets/js/app.js"></script>
 </body>
 </html>

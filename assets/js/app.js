@@ -1617,7 +1617,12 @@
     loadFeel();
     { const nums = LROWS.map(l => lecNum(l.title)).filter(n => n != null), bad = nums.findIndex((n, i) => n !== i + 1), rb = $("#lRenum");
       rb.hidden = bad < 0; if (bad >= 0) { rb.textContent = `Numbers skip ${bad + 1}: fix`; rb.title = "Renumber the lectures 1, 2, 3… in this order, so there are no gaps"; } }
-    $("#lTopics").innerHTML = [...new Set(LROWS.map(l => l.topic))].map(t => `<option value="${esc(t)}">`).join("");
+    /* sections and topics named exactly as in Sir's notes (notes-topics.js), so the portal and the website match */
+    const NOTES = window.MFM_NOTES || {};
+    $("#lTopics").innerHTML = [...new Set(Object.values(NOTES).map(x => x.title).concat(LROWS.map(l => l.topic).filter(Boolean)))].map(t => `<option value="${esc(t)}">`).join("");
+    const lTitles = () => { const v = $("#lTopic").value.trim().toLowerCase(), sec = Object.entries(NOTES).find(([, x]) => x.title.toLowerCase() === v);
+      $("#lTitles").innerHTML = (sec ? sec[1].topics : Object.values(NOTES).flatMap(x => x.topics)).map(t => `<option value="${esc(t)}">`).join(""); };
+    lTitles(); if (!$("#lTopic").dataset.nt) { $("#lTopic").dataset.nt = 1; $("#lTopic").addEventListener("input", lTitles); }
     const f = $("#lFilter").value, rows = LROWS.filter(l => !f || (l.courses || []).includes(f));
     $("#lHost").innerHTML = rows.length ? rows.map(l => { const nn = (l.notes || []).length, notesOnly = l.kind !== "video", asg = l.kind === "assignment"; return `<div class="row" data-l="${l.id}">
       <span class="lth">${notesOnly ? `<span class="lthumb lthumb--notes" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>` : `<img class="lthumb" src="https://i.ytimg.com/vi/${esc(l.youtube_id)}/mqdefault.jpg" alt="" width="96" height="54" loading="lazy" referrerpolicy="no-referrer">`}</span>
