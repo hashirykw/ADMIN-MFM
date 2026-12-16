@@ -1733,3 +1733,12 @@ input:focus,select:focus,textarea:focus{border-color:var(--ember)!important;box-
 @media (max-width:820px){.bc-f{grid-template-columns:1fr}.bc-prev{position:static}}
 .pay-acct{margin-top:18px;padding-top:16px;border-top:1px dashed var(--line-soft)}
 .pay-acct h4{margin:0 0 6px;font-size:.95rem}
+/* crash & workshops: dates for each place (Dec 2026) */
+.sess-list{display:grid;gap:8px;margin-top:8px}
+.sess{display:grid;grid-template-columns:minmax(150px,1.2fr) repeat(2,minmax(0,.9fr)) minmax(0,1.1fr) minmax(0,1.1fr);gap:8px;align-items:end;padding:10px;border-radius:12px;border:1px solid var(--line-soft);background:var(--bg-2)}
+:root:not([data-theme="dark"]) .sess{background:#fff}
+.sess b{align-self:center;font-size:.86rem}
+.sess b small{display:block;font-weight:500;opacity:.65;font-size:.74rem}
+.sess label{display:grid;gap:4px;font-size:.7rem;opacity:.85}
+.sess .sess-x{grid-column:2/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:900px){.sess{grid-template-columns:1fr 1fr}.sess b{grid-column:1/-1}.sess .sess-x{grid-column:1/-1}}

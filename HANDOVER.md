@@ -1,4 +1,4 @@
-# HANDOVER: read this first (state on 16 Dec 2026)
+# HANDOVER: read this first (state on 17 Dec 2026)
 
 This file is for whoever continues the work (another Claude account or a developer). It covers **both repos**:
 
@@ -28,7 +28,7 @@ The client is **Sir Mohammad Fazil Maniya** (O Level Islamiyat 2058 / IGCSE 0493
 
 ## How to apply changes
 
-- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0097**) and apply it with the Supabase MCP
+- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0099**) and apply it with the Supabase MCP
   `apply_migration` tool (it can ask for a confirmation that only shows in the Claude **desktop** app; if it times out,
   ask Sharjeel to open the chat on his computer). Don't push DDL through `execute_sql`.
   Many migrations patch existing functions by text replacement of `pg_get_functiondef(...)`; they raise an
@@ -45,7 +45,7 @@ The client is **Sir Mohammad Fazil Maniya** (O Level Islamiyat 2058 / IGCSE 0493
 
 ## What is live now (applied 15–16 Dec 2026)
 
-Migrations **0091–0096** are applied. Edge functions deployed: `fee-slip` v3, `slip-check` v3, `push` v1 (new),
+Migrations **0091–0098** are applied. Edge functions deployed: `fee-slip` v3, `slip-check` v3, `push` v1 (new),
 `ai-mark` v2. VAPID push keys were created (`push {"init":true}` returned ready). The Gmail sender is connected
 (`gmail_hook_url` + `gmail_hook_secret` in `private.settings`; a test email went out "via gmail").
 
@@ -57,6 +57,8 @@ Migrations **0091–0096** are applied. Edge functions deployed: `fee-slip` v3, 
 | 0094 broadcasts_visitor_push | Website visitors can allow notifications (`visitor_push`); Sir sends notifications from the admin panel (`broadcasts`, `broadcast_create/cancel/admin`), day-before reminders at 6 pm, cron `broadcast-tick` every 5 min. |
 | 0095 notes_knowledge | `public.note_chunks` + `notes_for()`: Sir's notes / model answers / marking schemes as the checker's reference (**table is still empty**, see To do). |
 | 0096 events | Crash courses **and** workshops in `crash_courses` (kind, campus/online, dates or "when" text, weeks, time, venue, area, Maps link, joining link, fee, seats, sign-ups open). `events_public()` for the website, `event_register(p)` for sign-ups, `event_signups()` for the team, pass states (`paid` → `pass_sent`). Payment account: `pay_details()` (public) and `pay_details_set(p)` (Sir + fresh authenticator code). Seeded: "16-week crash course" (Starts January 2027, the 5 evening campuses) and "Exam workshop" (online, third week of April 2027, fee not set). |
+| 0097 free_check_pdf | Free checks accept a PDF (`papers/free/<device>/<uuid>.pdf`) as well as photos. Typed answers are no longer sent by the website. |
+| 0098 events_both_sessions | Events can be `mode` campus / online / **both**; `sessions` jsonb = dates per place (`[{place, starts, ends, when, time, venue, area, map}]`, place = campus name or `Online`); `soon` = "announcing soon" (sign-ups wait); `campus_fee_rs` (paid at campus) and `fee_rs` (online, paid to Sir's account). `events_public` and `event_register` rewritten; a paid sign-up through fee-slip with no place is the online seat. Both seeded events set to `both`. |
 
 ## The main flows
 

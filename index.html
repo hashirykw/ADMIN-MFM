@@ -563,21 +563,26 @@
           <input type="hidden" id="cId">
           <div class="grid2">
             <div class="fld"><span class="lbl">What is it?</span><span class="seg" id="cKind" role="group"><button class="mini mini--on" type="button" data-v="crash">Crash course</button><button class="mini" type="button" data-v="workshop">Workshop</button></span></div>
-            <div class="fld"><span class="lbl">Where?</span><span class="seg" id="cMode" role="group"><button class="mini mini--on" type="button" data-v="campus">At campuses</button><button class="mini" type="button" data-v="online">Online</button></span></div>
+            <div class="fld"><span class="lbl">Where?</span><span class="seg" id="cMode" role="group"><button class="mini mini--on" type="button" data-v="both">Campuses + online</button><button class="mini" type="button" data-v="campus">Campuses only</button><button class="mini" type="button" data-v="online">Online only</button></span></div>
           </div>
           <div class="fld"><label for="cTitle">Title <span class="rq">*</span></label><input id="cTitle" maxlength="80" placeholder="16-week crash course"></div>
           <div class="grid3">
-            <div class="fld"><label for="cStart">Starts on</label><input id="cStart" type="date"></div>
+            <div class="fld"><label for="cStart">Starts on <small>(for every place)</small></label><input id="cStart" type="date"></div>
             <div class="fld"><label for="cEnd">Ends on</label><input id="cEnd" type="date"></div>
             <div class="fld"><label for="cWhen">Or, until the date is fixed</label><input id="cWhen" maxlength="60" placeholder="Starts January 2027"></div>
           </div>
           <div class="grid3">
             <div class="fld"><label for="cTime">Days &amp; time</label><input id="cTime" maxlength="80" placeholder="Sat &amp; Sun, 5 to 8 pm"></div>
             <div class="fld"><label for="cWeeks">Length in weeks</label><input id="cWeeks" type="number" min="1" max="60" placeholder="16"></div>
-            <div class="fld"><label for="cFee">Fee (Rs)</label><input id="cFee" type="number" min="0" max="200000" placeholder="Leave empty if not set yet"><span class="hint" id="cFeeH">Campus crash courses: paid at the campus.</span></div>
+            <div class="fld"><label for="cSeats">Seats</label><input id="cSeats" type="number" min="1" max="5000" placeholder="No limit"></div>
+          </div>
+          <div class="grid2">
+            <div class="fld" id="cFeeCWrap"><label for="cFeeC">Fee at a campus (Rs)</label><input id="cFeeC" type="number" min="0" max="200000" placeholder="Leave empty if not set yet"><span class="hint">Paid at the campus. Shown on the website.</span></div>
+            <div class="fld" id="cFeeWrap"><label for="cFee">Online fee (Rs)</label><input id="cFee" type="number" min="0" max="200000" placeholder="Leave empty if not set yet"><span class="hint" id="cFeeH">Paid to your account; the slip checker reads each slip.</span></div>
           </div>
           <div class="fld" id="cCampWrap"><span class="lbl">Campuses students can choose <span class="rq">*</span></span><div class="checks" id="cCampuses"></div>
             <input id="cCampusX" placeholder="Another place, e.g. a hall for this batch (press Enter to add)"></div>
+          <div class="fld"><span class="lbl">Dates for each place</span><span class="hint">A campus can start on a different day. Leave a box empty and it uses the dates and time above.</span><div class="sess-list" id="cSess"></div></div>
           <div class="grid2">
             <div class="fld"><label for="cVenue">Venue</label><input id="cVenue" maxlength="160" placeholder="e.g. TP Core, Block 13, Gulshan"></div>
             <div class="fld"><label for="cArea">Area</label><input id="cArea" maxlength="60" placeholder="e.g. Gulshan"></div>
@@ -587,7 +592,7 @@
             <div class="fld"><label for="cJoin">Joining link (online)</label><input id="cJoin" type="url" maxlength="400" placeholder="Zoom or Meet link"><span class="hint">Never shown on the website. The team sends it with each pass.</span></div>
           </div>
           <div class="grid3">
-            <div class="fld"><label for="cSeats">Seats</label><input id="cSeats" type="number" min="1" max="5000" placeholder="No limit"></div>
+            <div class="fld"><span class="lbl">Announcing soon</span><label class="chk" style="justify-self:start"><input type="checkbox" id="cSoon">Show “announcing soon”</label><span class="hint">On the website, sign-ups wait until you untick this.</span></div>
             <div class="fld"><span class="lbl">Syllabi</span><div class="checks" id="cCodes">
               <label class="chk"><input type="checkbox" value="2058" checked>2058</label><label class="chk"><input type="checkbox" value="0493" checked>0493</label></div></div>
             <div class="fld"><span class="lbl">Sign-ups</span><label class="chk" style="justify-self:start"><input type="checkbox" id="cOpen" checked>Open</label></div>
