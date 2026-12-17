@@ -4,25 +4,38 @@ window.MFM_NOTES = {
  "1.1": {
   "title": "15 Passages of the Holy Qur’an",
   "topics": [
-   "Handout 1.1 15 Passages of the Holy Qur'an",
-   "Allah in himself",
    "Passage # 1: Surah Baqarah (2:255) – Ayat Al-Kursi",
    "Passage # 2: Surah Anam (6:101-103)",
    "Passage # 3: Surah Fussilat (41:37)",
    "Passage # 4: Surah Shura (42:4-5)",
    "Passage # 5: Surah Ikhlas (112:1-4)",
-   "Allah’s relationship with the created world",
    "Passage # 6: Surah Fatiha (1:1-7)",
    "Passage # 7: Surah Baqarah (2:21-22)",
    "Passage # 8: Surah Alaq (96:1-5)",
    "Passage # 9: Passage Zalzalah (99:1-8)",
    "Passage # 10: Surah Nas (114: 1-6)",
-   "Allah’s Messengers",
    "Passage # 11: Al-Baqarah (2:30–37)",
    "Passage # 12: Surah Anaam (6:75-79)",
    "Passage # 13: Surah Maidah (5:110)",
    "Passage # 14: Surah Duha (93:1-11)",
    "Passage # 15: Surah Kawthar (108)"
+  ],
+  "groups": [
+   "Allah in Himself",
+   "Allah in Himself",
+   "Allah in Himself",
+   "Allah in Himself",
+   "Allah in Himself",
+   "Allah’s relationship with the created world",
+   "Allah’s relationship with the created world",
+   "Allah’s relationship with the created world",
+   "Allah’s relationship with the created world",
+   "Allah’s relationship with the created world",
+   "Allah’s Messengers",
+   "Allah’s Messengers",
+   "Allah’s Messengers",
+   "Allah’s Messengers",
+   "Allah’s Messengers"
   ]
  },
  "1.2": {
