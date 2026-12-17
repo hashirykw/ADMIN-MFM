@@ -28,9 +28,9 @@ window.MFM_NOTES = {
  "1.2": {
   "title": "History & Importance of the Qur’an",
   "topics": [
-   "Q1 · Stage 1 and 2",
-   "Q2 · Stage 2 and 3",
-   "Q3 · Stage 1, 2 and 3",
+   "Q1 · Stage 1 and 2 compilation",
+   "Q2 · Stage 2 and 3 compilation",
+   "Q3 · Stage 1, 2 and 3 compilation",
    "Q4 · 23 years of Revelation (ways, nature, circumstances, Makkan and Madinan)",
    "Q5 · Experience of the First Revelation",
    "Q6 · Circumstances of Revelation (Ikhlas & Kawthar)",
