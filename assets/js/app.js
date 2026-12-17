@@ -1958,20 +1958,27 @@
   const cKeep = () => { $$("#cSess .sess").forEach(r => { CSESS[r.dataset.place] = Object.fromEntries($$("[data-k]", r).map(i => [i.dataset.k, i.value.trim()])); }); };
   function cSessRender() {
     cKeep();
-    const m = cSeg("cMode"), list = (m === "online" ? [] : $$("#cCampuses input:checked").map(i => i.value)).concat(m === "campus" ? [] : ["Online"]);
+    const m = cSeg("cMode"), one = cSeg("cWhere") === "venue", list = (m === "online" ? [] : one ? [VENUE1] : $$("#cCampuses input:checked").map(i => i.value)).concat(m === "campus" ? [] : ["Online"]);
     $("#cSess").innerHTML = list.length ? list.map(pl => { const v = CSESS[pl] || {}, on = pl === "Online", f = (k, t, ph, lab) => `<label>${lab}<input data-k="${k}" type="${t}" value="${esc(v[k] || "")}" placeholder="${esc(ph)}"${t === "url" ? ' maxlength="400"' : ' maxlength="80"'}></label>`;
-      return `<div class="sess" data-place="${esc(pl)}"><b>${on ? "Online" : esc(pl)}<small>${on ? "live, joining link on WhatsApp" : "campus"}</small></b>${f("starts", "date", "", "Starts")}${f("ends", "date", "", "Ends")}${f("when", "text", "or e.g. Starts mid-January", "Until fixed")}${f("time", "text", "Sat & Sun, 5 to 8 pm", "Days & time")}
-        ${on ? "" : `<div class="sess-x">${f("venue", "text", "Hall or room, if different", "Venue")}${f("map", "url", "https://maps.app.goo.gl/…", "Google Maps link")}</div>`}</div>`; }).join("") : `<p class="hint">Tick at least one campus.</p>`;
+      const isV = pl === VENUE1;
+      return `<div class="sess" data-place="${esc(pl)}"><b>${on ? "Online" : isV ? "The venue" : esc(pl)}<small>${on ? "live, joining link on WhatsApp" : isV ? "name and map link below" : "campus"}</small></b>${f("starts", "date", "", "Starts")}${f("ends", "date", "", "Ends")}${f("when", "text", "or e.g. Starts mid-January", "Until fixed")}${f("time", "text", "Sat & Sun, 5 to 8 pm", "Days & time")}
+        ${on || isV ? "" : `<div class="sess-x">${f("venue", "text", "Hall or room, if different", "Venue")}${f("map", "url", "https://maps.app.goo.gl/…", "Google Maps link")}</div>`}</div>`; }).join("") : `<p class="hint">Tick at least one campus.</p>`;
   }
+  /* one venue for every campus: Sir fills its name, area and map link in the venue box; until then the website says it is being finalised */
+  const VENUE1 = "Venue in Karachi";
   const cSessRows = () => { cKeep(); return $$("#cSess .sess").map(r => { const v = CSESS[r.dataset.place] || {}, o = { place: r.dataset.place };
     ["starts", "ends", "when", "time", "venue", "map"].forEach(k => { if (v[k]) o[k] = v[k]; }); return o; }); };
   function cModeUi() {
     const m = cSeg("cMode"), online = m === "online";
-    $("#cCampWrap").hidden = online; $("#cJoin").closest(".fld").hidden = m === "campus";
+    const one = !online && cSeg("cWhere") === "venue";
+    $("#cWhereWrap").hidden = online; $("#cCampWrap").hidden = online || one; $("#cVenueWrap").hidden = !one; $("#cJoin").closest(".fld").hidden = m === "campus";
+    $("#cFeeC").previousElementSibling.textContent = one ? "Fee at the venue (Rs)" : "Fee at a campus (Rs)";
     $("#cFeeWrap").hidden = m === "campus"; $("#cFeeCWrap").hidden = online;
     cSessRender();
   }
-  ["cKind", "cMode"].forEach(id => $("#" + id).addEventListener("click", e => { const b = e.target.closest(".mini"); if (!b) return; cSegPick(id, b.dataset.v); cModeUi(); }));
+  ["cKind", "cMode", "cWhere"].forEach(id => $("#" + id).addEventListener("click", e => { const b = e.target.closest(".mini"); if (!b) return; cSegPick(id, b.dataset.v);
+    if (id === "cKind" && !$("#cId").value) cSegPick("cWhere", b.dataset.v === "workshop" ? "venue" : "campuses"); /* a new workshop starts as one venue */
+    cModeUi(); }));
   $("#cCampuses").addEventListener("change", () => cSessRender());
   const fmtD = d => d ? new Date(d + "T00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "";
   LOAD.crash = async first => {
@@ -1988,7 +1995,7 @@
       return `<div class="row" data-c="${c.id}">
       <div class="row__m"><b>${esc(c.title)} <span class="pill">${c.kind === "workshop" ? "Workshop" : "Crash course"}</span> ${c.soon ? '<span class="pill pill--new">announcing soon</span> ' : ""}${!c.published ? '<span class="pill pill--off">hidden</span>' : over ? '<span class="pill">past</span>' : '<span class="pill pill--on">on the website</span>'}${c.reg_open ? "" : ' <span class="pill pill--off">sign-ups closed</span>'}</b>
         <span>${esc(when)}${c.time_text ? " · " + esc(c.time_text) : ""}${c.weeks ? " · " + c.weeks + " weeks" : ""}</span>
-        <span>${c.mode === "online" ? "Online only" : (c.mode === "both" ? "Campuses + online: " : "") + esc(c.campuses.join(" · ") || c.venue || "")}${c.campus_fee_rs ? " · campus Rs " + Number(c.campus_fee_rs).toLocaleString("en-PK") : ""}${c.fee_rs ? " · online Rs " + Number(c.fee_rs).toLocaleString("en-PK") : ""}${!c.fee_rs && !c.campus_fee_rs ? " · fee not set" : ""}${c.seats ? " · " + c.seats + " seats" : ""}</span>
+        <span>${c.mode === "online" ? "Online only" : (c.mode === "both" ? "In person + online: " : "") + ((c.sessions || []).some(x => x.place === VENUE1) ? "one venue, " + esc(c.venue || "not fixed yet") : esc(c.campuses.join(" · ") || c.venue || ""))}${c.campus_fee_rs ? " · campus Rs " + Number(c.campus_fee_rs).toLocaleString("en-PK") : ""}${c.fee_rs ? " · online Rs " + Number(c.fee_rs).toLocaleString("en-PK") : ""}${!c.fee_rs && !c.campus_fee_rs ? " · fee not set" : ""}${c.seats ? " · " + c.seats + " seats" : ""}</span>
         ${(c.sessions || []).some(x => x.starts || x.when || x.time) ? `<span>${(c.sessions || []).map(x => esc(x.place) + ": " + esc(x.starts ? fmtD(x.starts) : x.when || "dates above") + (x.time ? ", " + esc(x.time) : "")).join(" · ")}</span>` : ""}
         ${c.venue ? `<span>${esc(c.venue)}${c.map_url ? ` · <a href="${esc(c.map_url)}" target="_blank" rel="noopener">map</a>` : ""}</span>` : ""}${c.note ? `<span>${esc(c.note)}</span>` : ""}</div>
       <div class="row__a"><button class="mini" data-csu>Sign-ups</button><button class="mini" data-cedit>Edit</button><button class="mini mini--bad" data-cdel>Delete</button></div></div>`; }).join("") : `<div class="empty">Nothing yet. The website says “dates announced soon”.</div>`;
@@ -2003,15 +2010,15 @@
     toast(r && r.ok ? "Saved. The website updates in about a minute." : "Saved. The website will update on its next rebuild.");
   }
   const nOrNull = v => v === "" ? null : Math.round(Number(v));
-  function cReset() { $("#fCrash").reset(); $("#cId").value = ""; $("#cCancel").hidden = true; CSESS = {}; $("#cSess").innerHTML = ""; cSegPick("cKind", "crash"); cSegPick("cMode", "both"); crashCampusChecks([]); cModeUi(); }
+  function cReset() { $("#fCrash").reset(); $("#cId").value = ""; $("#cCancel").hidden = true; CSESS = {}; $("#cSess").innerHTML = ""; cSegPick("cKind", "crash"); cSegPick("cMode", "both"); cSegPick("cWhere", "campuses"); crashCampusChecks([]); cModeUi(); }
   $("#fCrash").addEventListener("submit", async e => {
     e.preventDefault();
-    const err = $("#cErr"), mode = cSeg("cMode"), online = mode === "online", campuses = online ? [] : $$("#cCampuses input:checked").map(i => i.value), sessions = cSessRows();
+    const err = $("#cErr"), mode = cSeg("cMode"), online = mode === "online", one = !online && cSeg("cWhere") === "venue", campuses = online || one ? [] : $$("#cCampuses input:checked").map(i => i.value), sessions = cSessRows();
     const url = v => { v = v.trim(); return v ? v : null; };
     const row = { title: $("#cTitle").value.trim(), kind: cSeg("cKind"), mode: cSeg("cMode"), starts: $("#cStart").value || null, ends: $("#cEnd").value || null,
       when_text: $("#cWhen").value.trim() || null, time_text: $("#cTime").value.trim() || null, weeks: nOrNull($("#cWeeks").value),
       fee_rs: mode === "campus" ? null : nOrNull($("#cFee").value), campus_fee_rs: online ? null : nOrNull($("#cFeeC").value), sessions, soon: $("#cSoon").checked,
-      seats: nOrNull($("#cSeats").value), venue: $("#cVenue").value.trim() || null, area: $("#cArea").value.trim() || null, map_url: url($("#cMap").value), join_url: url($("#cJoin").value),
+      seats: nOrNull($("#cSeats").value), venue: one ? $("#cVenue").value.trim() || null : null, area: one ? $("#cArea").value.trim() || null : null, map_url: one ? url($("#cMap").value) : null, join_url: url($("#cJoin").value),
       codes: $$("#cCodes input:checked").map(i => i.value), campuses, note: $("#cNote").value.trim() || null, published: $("#cPub").checked, reg_open: $("#cOpen").checked };
     if (row.title.length < 3) return showErr(err, "Give it a title.");
     const sd = sessions.map(x => x.starts).filter(Boolean).sort(), se = sessions.map(x => x.ends || x.starts).filter(Boolean).sort();
@@ -2021,7 +2028,7 @@
     if (sessions.some(x => x.ends && x.starts && x.ends < x.starts)) return showErr(err, "One place ends before it starts. Check the dates for each place.");
     if (sessions.some(x => x.map && !/^https:\/\//i.test(x.map))) return showErr(err, "Paste each Google Maps link in full (starting https://).");
     if (row.ends && row.starts && row.ends < row.starts) return showErr(err, "The end date is before the start date.");
-    if (!online && !campuses.length && !row.venue) return showErr(err, "Tick the campuses students can choose, or add a venue.");
+    if (!online && !one && !campuses.length) return showErr(err, "Tick the campuses students can choose, or choose “One venue in Karachi”.");
     if (row.map_url && !/^https:\/\//i.test(row.map_url)) return showErr(err, "Paste the full Google Maps link (starting https://).");
     if (row.join_url && !/^https:\/\//i.test(row.join_url)) return showErr(err, "Paste the full joining link (starting https://).");
     showErr(err, "");
@@ -2043,6 +2050,7 @@
       $("#cVenue").value = c.venue || ""; $("#cArea").value = c.area || ""; $("#cMap").value = c.map_url || ""; $("#cJoin").value = c.join_url || "";
       $("#cNote").value = c.note || ""; $("#cPub").checked = c.published; $("#cOpen").checked = c.reg_open !== false;
       cSegPick("cKind", c.kind || "crash"); cSegPick("cMode", c.mode || "campus");
+      cSegPick("cWhere", (c.sessions || []).some(x => x.place === VENUE1) || (c.mode !== "online" && !(c.campuses || []).length) ? "venue" : "campuses");
       $$("#cCodes input").forEach(i => { i.checked = c.codes.includes(i.value); }); crashCampusChecks(c.campuses); cModeUi();
       $("#cCancel").hidden = false; showTabOf($("#fCrash")); $("#fCrash").scrollIntoView({ behavior: "smooth" });
     }

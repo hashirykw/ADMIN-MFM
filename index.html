@@ -563,7 +563,8 @@
           <input type="hidden" id="cId">
           <div class="grid2">
             <div class="fld"><span class="lbl">What is it?</span><span class="seg" id="cKind" role="group"><button class="mini mini--on" type="button" data-v="crash">Crash course</button><button class="mini" type="button" data-v="workshop">Workshop</button></span></div>
-            <div class="fld"><span class="lbl">Where?</span><span class="seg" id="cMode" role="group"><button class="mini mini--on" type="button" data-v="both">Campuses + online</button><button class="mini" type="button" data-v="campus">Campuses only</button><button class="mini" type="button" data-v="online">Online only</button></span></div>
+            <div class="fld"><span class="lbl">Where?</span><span class="seg" id="cMode" role="group"><button class="mini mini--on" type="button" data-v="both">In person + online</button><button class="mini" type="button" data-v="campus">In person only</button><button class="mini" type="button" data-v="online">Online only</button></span></div>
+            <div class="fld" id="cWhereWrap"><span class="lbl">In person at</span><span class="seg" id="cWhere" role="group"><button class="mini mini--on" type="button" data-v="campuses">The campuses</button><button class="mini" type="button" data-v="venue">One venue in Karachi</button></span><span class="hint">One venue: students from every campus come to the same place (like the workshop).</span></div>
           </div>
           <div class="fld"><label for="cTitle">Title <span class="rq">*</span></label><input id="cTitle" maxlength="80" placeholder="16-week crash course"></div>
           <div class="grid3">
@@ -583,12 +584,16 @@
           <div class="fld" id="cCampWrap"><span class="lbl">Campuses students can choose <span class="rq">*</span></span><div class="checks" id="cCampuses"></div>
             <input id="cCampusX" placeholder="Another place, e.g. a hall for this batch (press Enter to add)"></div>
           <div class="fld"><span class="lbl">Dates for each place</span><span class="hint">A campus can start on a different day. Leave a box empty and it uses the dates and time above.</span><div class="sess-list" id="cSess"></div></div>
-          <div class="grid2">
-            <div class="fld"><label for="cVenue">Venue</label><input id="cVenue" maxlength="160" placeholder="e.g. TP Core, Block 13, Gulshan"></div>
-            <div class="fld"><label for="cArea">Area</label><input id="cArea" maxlength="60" placeholder="e.g. Gulshan"></div>
+          <div class="venue-box" id="cVenueWrap" hidden>
+            <span class="lbl">The venue <small>(every campus comes here)</small></span>
+            <span class="hint">Not fixed yet? Leave these empty: the website says “Venue in Karachi, being finalised”. Once it is fixed, fill them in and save; the website shows the name, the area and a Map button.</span>
+            <div class="grid3">
+              <div class="fld"><label for="cVenue">Venue name</label><input id="cVenue" maxlength="160" placeholder="e.g. Arts Council Auditorium"></div>
+              <div class="fld"><label for="cArea">Area</label><input id="cArea" maxlength="60" placeholder="e.g. Saddar"></div>
+              <div class="fld"><label for="cMap">Google Maps link</label><input id="cMap" type="url" maxlength="400" placeholder="https://maps.app.goo.gl/…"><span class="hint">In Google Maps, open the place, tap Share, copy the link and paste it here.</span></div>
+            </div>
           </div>
           <div class="grid2">
-            <div class="fld"><label for="cMap">Google Maps link</label><input id="cMap" type="url" maxlength="400" placeholder="https://maps.app.goo.gl/…"><span class="hint">Open the place in Google Maps, tap Share, paste the link here.</span></div>
             <div class="fld"><label for="cJoin">Joining link (online)</label><input id="cJoin" type="url" maxlength="400" placeholder="Zoom or Meet link"><span class="hint">Never shown on the website. The team sends it with each pass.</span></div>
           </div>
           <div class="grid3">

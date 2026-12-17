@@ -103,3 +103,7 @@ Migrations **0091–0098** are applied. Edge functions deployed: `fee-slip` v3, 
 - The lecture form's Topic list offers the 8 notes sections, and Title suggests that section's topics, named exactly as in Sir's notes
   (`assets/js/notes-topics.js`, a copy of the website's `assets/folio/notes-topics.js`; keep them the same). Existing lectures were renamed
   to "The First Islamic Community" to match. The student portal still finds lectures saved under the older section names.
+
+### 17 Dec: one venue for the workshop (migration 0099, applied)
+- Crash course form has "In person at: The campuses / One venue in Karachi". One venue hides the campus ticks and shows a venue box (name, area, Google Maps link); the in-person session is stored as place `Venue in Karachi` and the venue details in `venue`, `area`, `map_url`. A new workshop starts as one venue. Leave the venue box empty until it is fixed; the website then says "being finalised".
+- 0099 switched the live Exam workshop to one venue (campuses emptied, sessions = Venue in Karachi + Online). Mode labels now read "In person + online / In person only / Online only".

@@ -1742,3 +1742,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--ember)!important;box-
 .sess label{display:grid;gap:4px;font-size:.7rem;opacity:.85}
 .sess .sess-x{grid-column:2/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media(max-width:900px){.sess{grid-template-columns:1fr 1fr}.sess b{grid-column:1/-1}.sess .sess-x{grid-column:1/-1}}
+/* crash courses: one venue for every campus (the workshop) */
+.venue-box{display:grid;gap:8px;padding:14px;border-radius:12px;border:1px solid var(--line-soft);background:var(--bg-2)}
+:root:not([data-theme="dark"]) .venue-box{background:#fff}
+.venue-box[hidden]{display:none}
+.venue-box .lbl small{font-weight:500;opacity:.65}
+@media(max-width:900px){.venue-box .grid3{grid-template-columns:1fr}}
