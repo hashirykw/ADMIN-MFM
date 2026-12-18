@@ -115,3 +115,9 @@ Migrations **0091–0098** are applied. Edge functions deployed: `fee-slip` v3, 
 - The live marking schemes come from private.settings guide_part_a / guide_part_b / guide_passage / guide_general, which override the code's A_SCHEME etc. They already hold Sir's checklists and the two-level part (b).
 - `calibrate` requests don't add the notes (only real papers do).
 - To reload after the notes change: re-run parse.py, chunks.py, then send the rows to a loader again (the workspace can reach xgrqzlfmnkdosbaahkvn.supabase.co since 18 Dec).
+
+## 18 Dec 2026 (later): safety sweep counts from when checking starts (0100)
+- `submissions.marking_at` is set by trigger `submissions_zmark` on insert, when a paper goes (back) to 'marking', and when it leaves the queue to be checked now (batch_state → null). Nobody can set it by hand.
+- `private.ai_sweep()` now counts its 12 minutes from `coalesce(marking_at, created_at)`. Before this, a queued or re-sent paper older than 12 minutes could be swept to Sir mid-check, and the paid result was thrown away (finish() only saves while status = 'marking').
+- MFM-00 (Sir's demo account, 4d9d85c9…) has `ai_limit = 300`, so Sir can put papers through his own portal. The overall monthly cap (ai_budget_rs) still applies.
+- 21 recheck papers (paper "Recheck · …") are under MFM-00, all marked, waiting in Papers.
