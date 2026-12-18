@@ -163,22 +163,21 @@ function steadyStyle(_out: Record<string, any>, _syl: string, _task: Task, _type
 // Cambridge O Level Islamiyat 2058 / IGCSE 0493: four levels of response for each Assessment Objective.
 // Part (a) tests AO1 (knowledge): 4 marks in Question 1, 10 marks in Questions 2-5. Part (b) tests AO2
 // (understanding): 4 marks in every question. The descriptors are in our own words, not Cambridge's.
-const A_SCHEME = `Part (a), AO1 knowledge, is marked in four levels (Questions 2-5 out of 10):
-  Level 4, 8-10: very good to excellent. A thorough, well-developed and substantial account: accurate, relevant facts in a clear order, with the names, dates, places and details the question needs, and Qur'an or Hadith references where they fit.
-  Level 3, 5-7: good. A clear account with relevant detail, mostly accurate and in order, but with less depth, some gaps or a little irrelevant material.
-  Level 2, 3-4: satisfactory. Some relevant knowledge, but general, thin or partly inaccurate, with little development or sequence.
-  Level 1, 1-2: basic. A few isolated relevant points, little detail, or much that is wrong or off the question.
-How Sir Fazil teaches it: who, when, where in every event; the right order; key terms; a verse or Hadith where it proves the point. A long answer full of general statements stays in Level 2.`;
-const B_SCHEME = `Part (b), AO2 understanding, is marked in four levels out of 4:
-  Level 4, 4: very good to excellent. Answers exactly what the question asks with well-developed reasons, explains the significance clearly, and supports it with a relevant example (from the Qur'an, the Sunna, history or Muslim life today, as the question needs).
-  Level 3, 3: good. Relevant reasons with some development and an example, but less full or less clearly linked to the question.
-  Level 2, 2: satisfactory. A valid point or two, simply stated, with little explanation or example.
-  Level 1, 1: basic. Mostly retells history or makes a vague point with little understanding.
+const A_SCHEME = `Part (a), AO1 knowledge, is marked in four levels (Questions 2-5 out of 10), as in Sir Fazil's notes:
+  Level 4, 8-10: a well-structured, clear and comprehensive response. Extensive, accurate knowledge relevant to the question; points detailed, well developed and relevant; likely to quote Qur'an verses and Hadiths (or other relevant quotations) to support points.
+  Level 3, 5-7: a well-structured and clear response. Sound, accurate, relevant knowledge; points elaborated and generally accurate; may quote Qur'an and Hadith.
+  Level 2, 3-4: an attempt at a structured response that lacks cohesion or is undeveloped. Some knowledge covering some main points but without detail; points sometimes relevant and accurate but limited.
+  Level 1, 1-2: some attempt to answer. Lacks cohesion and structure; limited knowledge with little connection to the question. 0: no credible content.
+Sir Fazil's checklist for an excellent part (a) (he teaches it in every booklet): 1) Details (who, when, where, names, numbers), 2) Correct facts, 3) Relevant to exactly what is asked, 4) References (a verse or Hadith that proves the point, with its reference), 5) Well sequenced (events in the right order), 6) Concise. About 500 words, 3 or more paragraphs (2 to 2.5 handwritten pages, 18 minutes). A long answer full of general statements stays in Level 2.`;
+const B_SCHEME = `Part (b), AO2 understanding, is marked in two levels out of 4, as in Sir Fazil's notes:
+  Level 2, 3-4: the response shows a clear understanding of the question; the student uses their own opinions to engage with it and gives reasoning that shows their understanding. 4 = developed reasons with specific examples and the benefit; 3 = clear but less developed.
+  Level 1, 1-2: some understanding; mostly descriptive or factual references to the question with limited discussion. 2 = a valid point with a little explanation; 1 = vague or mostly retold history. 0: no creditable content.
+Sir Fazil's checklist for an excellent part (b): 1) Reasons / opinions that answer exactly what is asked, 2) Examples / explanation (specific, from Muslim life today where the question is about today), 3) Benefit (what it brings the individual or the community). About 150 words or more, 1 to 3 paragraphs (3/4 of a page, 7 minutes).
 The most common way students lose part (b) marks: answering it with more history instead of saying why it matters. An evaluative question ("Was it...? Give reasons") needs a judgement and reasons for it.`;
-const Q1_SCHEME = `Question 1 is out of 8 for TWO passages (Paper 1) or TWO Hadiths (Paper 2):
-  (a) out of 4, AO1: the main themes of each passage, or the teaching of each Hadith, accurately and with relevant detail. Level 4 = 4, Level 3 = 3, Level 2 = 2, Level 1 = 1, judged across both.
-  (b) out of 4, AO2: the importance of those themes in a Muslim's life today, or how Muslims act on those teachings, with reasons and examples. Level 4 = 4 (developed, with examples, for both), Level 3 = 3, Level 2 = 2, Level 1 = 1.
-Paraphrasing the passage or Hadith is not a theme. Part (b) needs today's Muslim life, not the passage's history.`;
+const Q1_SCHEME = `Question 1 is out of 8 for TWO passages (Paper 1) or TWO Hadiths (Paper 2): for each one, (a) 2 marks and (b) 2 marks.
+  Paper 1 passages, Sir Fazil's rules. (a) Themes: identify the theme (Allah in Himself; Allah's relationship with the created world; Allah's Messengers), explain it using the translation of the passage with at least one Arabic word from it, and support it with a relevant reference from the Qur'an or Sunna. (b) Importance in a Muslim's life today: link the teachings to action with specific daily-life examples, using linking words such as inspires, encourages, affirms, teaches us to (Sir: don't use the word 'should'). About 100-120 words for each part of each passage.
+  Paper 2 Hadiths, Sir Fazil's rules. (a) What Muslims believe: identify and define the topic of the Hadith, explain its teaching in the light of the Hadith, and give a relevant reference; mention the benefit. (b) How Muslims act on it: specific daily-life examples (an example from the Prophet, peace be upon him, or his Companions must be linked to today's world too), and the benefit of acting on it for the individual or the community. About 100-120 words for each part of each Hadith.
+  Mark (a) out of 4 and (b) out of 4 across the two passages or Hadiths. Paraphrasing the passage or Hadith is not a theme or a teaching. Part (b) needs today's Muslim life, not the passage's history.`;
 // The wording can be tuned without a redeploy: private.settings keys guide_part_a, guide_part_b, guide_passage
 // and guide_general (extra guidance for every task) override the text here. They arrive with ai_config.
 let GUIDES: Record<string, string> = {};
@@ -216,7 +215,7 @@ ${scheme(syl, task)}${otherScheme(syl, task)}
 - List every factual slip in 'basic_errors' (wrong name, date, place, event, attribution) as 'wrong words -> correction', and group what held the answer back in 'error_kinds'.
 - 'good' points say what earned marks; 'fix' points say what lost marks and how to fix it (the missing names, dates, events, the reason or example part (b) needed).
 - Keep it tight (students read this on a phone): a 2-sentence summary, at most 6 points with 1-2 sentence comments, and up to 3 short next steps.
-- The model answer must be accurate, at A* standard and the right length for the marks: about 450-550 words for a 10-mark part (a) (Sir Fazil's rule: around 500 words, 2.5 to 3 handwritten pages), about 120-180 words for a 4-mark part (b), and for Question 1 a short paragraph per passage or Hadith for each part. Use honorifics respectfully (the Prophet, peace be upon him) and quote only short, well-known verses or Hadiths you are sure of, with their reference.
+- The model answer must be accurate, at A* standard and the right length for the marks: about 500 words in 3 or more paragraphs for a 10-mark part (a) (Sir Fazil's rule: 500+ words, 2 to 2.5 handwritten pages), about 150-200 words in 1 to 3 paragraphs for a 4-mark part (b), and for Question 1 about 100-120 words per passage or Hadith for each part. Write it the way Sir Fazil tells his students to write: paragraphs only, NO headings, a blank line between paragraphs, labelled (a) and (b). Use honorifics respectfully (the Prophet, peace be upon him) and quote only short, well-known verses or Hadiths you are sure of, with their reference.
 - If the answer is handwritten, read it carefully; if parts are unreadable, say so and lower your confidence.
 - Confidence 'low' if you can't read it well, the question is unclear, or the marks sit on a level boundary.
 - Set 'flag' if the answer is off-task, mostly copied, empty, or inappropriate.
@@ -548,12 +547,13 @@ async function notesFor(question: string, syllabus: string): Promise<string> {
     if (!rows.length) return "";
     let words = 0; const parts: string[] = [];
     for (const r of rows) {
-      const w = r.body.split(/\s+/).length; if (words + w > 4200) break; words += w;
+      const w = r.body.split(/\s+/).length; if (words + w > 5200) break; words += w;
       parts.push(`[${r.kind === "model_answer" ? "Sir Fazil's model answer" : r.kind === "marking_scheme" ? "Marking scheme" : r.kind === "examiner" ? "Examiner report" : "Sir Fazil's notes"} · ${r.title}${r.pages ? " · " + r.pages : ""}]\n${r.body}`);
     }
     return `\n\nSIR FAZIL'S OWN MATERIAL FOR THIS QUESTION (from his notes, workbooks and marking schemes). Use it as the reference:
 - Judge accuracy and completeness against it: the events, names, dates, order and key terms he teaches are what a Level 4 answer needs. Never mark a point wrong only because his notes word it differently.
-- Write the model answer the way Sir Fazil writes: his order of points, his headings and key phrases, his references. Where his material has a long model answer, condense it to the length above rather than inventing a new one. Do not mention that you used notes.
+- His material is a distinction-level answer to this kind of question. Mark against it: a Level 4 answer has his key events, names, dates, numbers and references in his order; points he includes that the student left out are what keeps them lower.
+- Write the model answer from his material: his facts, his order of points, his key phrases and references, condensed to the length above. Use his "Para" headings only to decide the paragraphs; the model answer itself has no headings (Sir's rule). Answer the exact question asked, which may be one of the past-paper versions listed in his material. Do not mention that you used notes.
 - In 'fix' points, name the specific points from his notes the student left out.
 ${parts.join("\n\n")}`;
   } catch { return ""; }
