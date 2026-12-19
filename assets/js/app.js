@@ -1265,11 +1265,15 @@
     ASAVED = {}; (att || []).forEach(a => { ASAVED[a.student_id] = a.status; }); AMARK = { ...ASAVED };
     renderAtt();
   };
+  /* the GR box also filters the list as you type (GR, name or ID) */
+  let AFIND = "";
+  const aShown = () => { const q = AFIND.trim().toLowerCase(); if (!q) return AROWS; const k = grKey(q);
+    return AROWS.filter(r => (r.gr_no && grKey(r.gr_no).startsWith(k)) || r.p.full_name.toLowerCase().includes(q) || r.p.login_id.toLowerCase().includes(q)); };
   function renderAtt() {
-    $("#aHost").innerHTML = AROWS.length ? AROWS.map((r, i) => `<div class="att${(AMARK[r.id] || "") !== (ASAVED[r.id] || "") ? " dirty" : ""}" data-a="${r.id}">
+    const SHOWN = aShown();
+    $("#aHost").innerHTML = !AROWS.length ? `<div class="empty">No active students in this campus yet.</div>` : !SHOWN.length ? `<div class="empty">No student matches "${esc(AFIND)}".</div>` : SHOWN.map((r, i) => `<div class="att${(AMARK[r.id] || "") !== (ASAVED[r.id] || "") ? " dirty" : ""}" data-a="${r.id}">
       <span class="att__no">${i + 1}</span><span class="av">${esc(initials(r.p.full_name))}</span><div class="att__n"><b>${esc(r.p.full_name)}</b><span>${esc(r.p.login_id)}${r.gr_no ? ` · GR <b class="mono">${esc(r.gr_no)}</b>` : ""} · ${esc(r.syllabus || "")}</span></div>
-      <div class="seg3">${["present", "absent", "late"].map(v => `<button type="button" data-v="${v}" class="${AMARK[r.id] === v ? "on" : ""}">${v[0].toUpperCase() + v.slice(1)}</button>`).join("")}</div></div>`).join("")
-      : `<div class="empty">No active students in this campus yet.</div>`;
+      <div class="seg3">${["present", "absent", "late"].map(v => `<button type="button" data-v="${v}" class="${AMARK[r.id] === v ? "on" : ""}">${v[0].toUpperCase() + v.slice(1)}</button>`).join("")}</div></div>`).join("");
     const n = AROWS.filter(r => (AMARK[r.id] || "") !== (ASAVED[r.id] || "")).length;
     $("#aSave").hidden = !n; document.body.classList.toggle("saving", !!n); $("#aSaveTxt").textContent = n + (n === 1 ? " change" : " changes") + " not saved";
     const c = s => AROWS.filter(r => AMARK[r.id] === s).length, un = AROWS.length - c("present") - c("absent") - c("late");
@@ -1282,14 +1286,16 @@
   /* type a GR / roll number + Enter: marks that student (Present unless Absent or Late is picked); the name shows so a slip is caught */
   let AGRS = "present";
   $("#aGrSeg").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; AGRS = b.dataset.v; $$("#aGrSeg [data-v]").forEach(x => x.classList.toggle("mini--on", x === b)); $("#aGr").focus(); });
+  $("#aGr").addEventListener("input", () => { AFIND = $("#aGr").value; renderAtt(); });
   $("#aGrForm").addEventListener("submit", e => {
     e.preventDefault();
     const inp = $("#aGr"), v = inp.value.trim(), msg = $("#aGrMsg"); if (!v) return;
-    const hits = AROWS.filter(r => r.gr_no && grKey(r.gr_no) === grKey(v));
+    let hits = AROWS.filter(r => r.gr_no && grKey(r.gr_no) === grKey(v));
+    if (!hits.length && aShown().length === 1) hits = aShown();   /* a name or ID that leaves one student */
     if (hits.length !== 1) { msg.className = "att-grmsg bad"; msg.textContent = hits.length ? `GR ${v} belongs to ${hits.length} students here: tap the right one below.` : `No student with GR ${v} at this campus.`; inp.select(); return; }
     const r = hits[0]; AMARK[r.id] = AGRS; renderAtt();
-    msg.className = "att-grmsg ok"; msg.textContent = `GR ${v} · ${r.p.full_name} · ${AGRS[0].toUpperCase() + AGRS.slice(1)}`;
-    inp.value = ""; inp.focus();
+    msg.className = "att-grmsg ok"; msg.textContent = `${r.gr_no ? "GR " + r.gr_no : r.p.login_id} · ${r.p.full_name} · ${AGRS[0].toUpperCase() + AGRS.slice(1)}`;
+    inp.value = ""; AFIND = ""; renderAtt(); inp.focus();
     const row = $(`[data-a="${r.id}"]`); if (row) { row.classList.remove("flash"); void row.offsetWidth; row.classList.add("flash"); }
   });
   $("#aAllP").addEventListener("click", () => { AROWS.forEach(r => { if (!AMARK[r.id]) AMARK[r.id] = "present"; }); renderAtt(); });
@@ -3614,7 +3620,7 @@
      sends the class its marks together: now, or at a date and time they set ---------- */
   async function sirStudents() {
     if (SIR_STU) return SIR_STU;
-    const { data } = await sb.from("students").select("id, syllabus, campus_id, p:profiles!students_id_fkey(login_id, full_name, status)").limit(3000);
+    const { data } = await sb.from("students").select("id, syllabus, campus_id, gr_no, p:profiles!students_id_fkey(login_id, full_name, status)").limit(3000);
     /* an assistant only sees students of the campuses they check papers for */
     const mine = isAdmin() ? null : new Set(CAMPUSES.filter(c => MYCAMPUS.includes(c.id) && c.papers_to_assistants).map(c => c.id));
     SIR_STU = (data || []).filter(r => r.p && r.p.status === "active" && (!mine || mine.has(r.campus_id))).sort((x, y) => x.p.full_name.localeCompare(y.p.full_name));
@@ -3749,8 +3755,9 @@
             <label class="btn scan-cam"><input type="file" id="scCam" accept="image/*" capture="environment" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg><span>Take a photo</span></label>
             <label class="btn btn--ghost"><input type="file" id="scGal" accept="image/jpeg,image/png,image/webp,application/pdf" multiple hidden><span>From gallery or PDF</span></label>
           </div>
-          <div class="fld scan-id"><label for="scS">Student ID</label><input id="scS" list="scSL" placeholder="e.g. 1024 or MFM-1024, or type a name" autocomplete="off" autocapitalize="characters" enterkeyhint="done">
-            <datalist id="scSL">${SIR_STU.map(r => `<option value="${esc(r.p.login_id)}">${esc(r.p.full_name)}</option>`).join("")}</datalist><span class="hint" id="scSN"></span></div>
+          <div class="fld scan-camp"><label for="scC">Campus <small class="muted">for GR numbers</small></label><select id="scC"><option value="">Any campus</option>${CAMPUSES.filter(c => SIR_STU.some(r => r.campus_id === c.id)).map(c => `<option value="${esc(c.id)}"${M.campus === c.id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>
+          <div class="fld scan-id"><label for="scS">Student ID or GR</label><input id="scS" list="scSL" placeholder="1024, MFM-1024, GR 536 or a name" autocomplete="off" autocapitalize="characters" enterkeyhint="done">
+            <datalist id="scSL">${SIR_STU.map(r => `<option value="${esc(r.p.login_id)}">${esc(r.p.full_name)}${r.gr_no ? " · GR " + esc(r.gr_no) : ""}</option>`).join("")}</datalist><span class="hint" id="scSN"></span></div>
           <button class="btn btn--wide" type="button" id="scNext" disabled>Save and next student</button>
         </div>
         <div class="scan-list-h"><b>Scanned</b><span class="hint" id="scCount"></span></div>
@@ -3760,7 +3767,12 @@
         <div class="scan-foot"><button class="btn btn--ghost" type="button" id="scLater">Finish later</button><button class="btn" type="button" id="scGo" disabled>Scan a student first</button></div>
       </div>`);
     const pagesEl = b.querySelector("#scPages"), sIn = b.querySelector("#scS"), sN = b.querySelector("#scSN"), next = b.querySelector("#scNext");
-    const who = () => { const raw = sIn.value.trim(), id = scanId(raw); return SIR_STU.find(r => r.p.login_id.toUpperCase() === id) || (raw.length > 2 ? SIR_STU.find(r => r.p.full_name.toUpperCase() === raw.toUpperCase()) : null); };
+    const cSel = b.querySelector("#scC");
+    /* the student: their ID first, then a name, then a GR / roll number (in the picked campus; across campuses only if it's unique) */
+    const byGr = raw => { const k = grKey(raw); if (!k) return null; const hits = SIR_STU.filter(r => r.gr_no && grKey(r.gr_no) === k && (!cSel.value || r.campus_id === cSel.value)); return hits.length === 1 ? hits[0] : null; };
+    const who = () => { const raw = sIn.value.trim(), id = scanId(raw), gr = /^gr\b/i.test(raw);
+      return (!gr && SIR_STU.find(r => r.p.login_id.toUpperCase() === id)) || (!gr && raw.length > 2 ? SIR_STU.find(r => r.p.full_name.toUpperCase() === raw.toUpperCase()) : null) || byGr(raw); };
+    cSel.addEventListener("change", () => { M.campus = cSel.value; scanStore && scanStore(); sIn.dispatchEvent(new Event("input")); });
     const urls = new Map();
     const paintCur = () => {
       urls.forEach((u, f) => { if (!SCAN_CUR.includes(f)) { URL.revokeObjectURL(u); urls.delete(f); } });
@@ -3771,8 +3783,9 @@
       }).join("") : `<p class="scan-pages__e">No pages yet</p>`;
       const r = who(), dup = r && SCAN.items.find(i => i.sid === r.id && i.state !== "sent"), raw = sIn.value.trim();
       sN.className = "hint" + (raw && (!r || dup) ? " bad" : "");
-      sN.textContent = !raw ? "" : !r ? (SIR_STU.length && /^MFM-\d+$/.test(scanId(raw)) ? `${scanId(raw)} isn't ${isAdmin() ? "an active student" : "a student on your campuses"}` : "Pick a student from the list")
-        : dup ? `${r.p.full_name} is already scanned (student ${SCAN.items.indexOf(dup) + 1}). Saving replaces those pages.` : `${r.p.full_name} · ${campusName(r.campus_id)}`;
+      const grN = !r && raw ? SIR_STU.filter(x => x.gr_no && grKey(x.gr_no) === grKey(raw) && (!cSel.value || x.campus_id === cSel.value)).length : 0;
+      sN.textContent = !raw ? "" : !r ? (grN > 1 ? `GR ${raw.replace(/^gr\s*/i, "")} is at ${grN} campuses: pick the campus above` : SIR_STU.length && /^MFM-\d+$/.test(scanId(raw)) ? `${scanId(raw)} isn't ${isAdmin() ? "an active student" : "a student on your campuses"}` : "Pick a student from the list")
+        : dup ? `${r.p.full_name} is already scanned (student ${SCAN.items.indexOf(dup) + 1}). Saving replaces those pages.` : `${r.p.full_name} · ${r.p.login_id}${r.gr_no ? " · GR " + r.gr_no : ""} · ${campusName(r.campus_id)}`;
       next.disabled = !SCAN_CUR.length || !r;
       btnText(next, !SCAN_CUR.length ? "Add their pages first" : !r ? "Type their student ID" : `Save ${r.p.full_name.split(" ")[0]} (${SCAN_CUR.length} ${SCAN_CUR.length === 1 ? "page" : "pages"}) and next`);
     };
