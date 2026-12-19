@@ -88,10 +88,11 @@
       <div class="card lv-now">
         <div class="card__h"><h3><span class="lv-badge">Live</span> ${X.esc(l.title)}</h3>
           <span class="sp">
+            ${X.admin ? `<button class="mini${l.chat_public ? " mini--on" : ""}" type="button" id="lvPub" aria-pressed="${!!l.chat_public}" title="Off: each student sees only their own messages and the team's replies. On: everyone sees the whole chat.">${l.chat_public ? "Chat shown to students" : "Chat hidden from students"}</button>` : ""}
             <button class="mini" type="button" id="lvChat">${l.chat_open ? "Close chat" : "Open chat"}</button>
             ${X.admin ? `<button class="mini mini--bad" type="button" id="lvEnd">End class</button>` : ""}
           </span></div>
-        <p class="card__s">Started ${tm(l.started_at)} · ${X.esc(audienceText(l))} · chat is <b>${l.chat_open ? "open" : "closed"}</b></p>
+        <p class="card__s">Started ${tm(l.started_at)} · ${X.esc(audienceText(l))} · chat is <b>${l.chat_open ? "open" : "closed"}</b> · students see <b>${l.chat_public ? "the whole chat" : "only their own messages and the team's replies"}</b></p>
         <div class="lv-grid">
           <div class="lv-video"><iframe src="https://www.youtube-nocookie.com/embed/${X.esc(l.youtube_id)}?rel=0&modestbranding=1&mute=1" title="${X.esc(l.title)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
           <div class="lv-chat">
@@ -105,6 +106,11 @@
     $("#lvChat").addEventListener("click", async () => {
       const { data: r } = await X.sb.rpc("live_chat_set", { p_id: l.id, p_open: !l.chat_open });
       if (r && r.ok) { CUR.chat_open = r.open; renderNow(); X.toast(r.open ? "Chat is open." : "Chat is closed. Only the team can write."); }
+    });
+    const pub = $("#lvPub");
+    if (pub) pub.addEventListener("click", async () => {
+      const { data: r } = await X.sb.rpc("live_chat_public", { p_id: l.id, p_public: !l.chat_public });
+      if (r && r.ok) { CUR.chat_public = r.public; renderNow(); X.toast(r.public ? "Students now see the whole chat." : "Students now see only their own messages and your replies."); }
     });
     const end = $("#lvEnd");
     if (end) end.addEventListener("click", async () => {

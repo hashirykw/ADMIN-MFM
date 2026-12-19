@@ -28,7 +28,7 @@ The client is **Sir Mohammad Fazil Maniya** (O Level Islamiyat 2058 / IGCSE 0493
 
 ## How to apply changes
 
-- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0105**) and apply it with the Supabase MCP
+- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0106**) and apply it with the Supabase MCP
   `apply_migration` tool (it can ask for a confirmation that only shows in the Claude **desktop** app; if it times out,
   ask Sharjeel to open the chat on his computer). Don't push DDL through `execute_sql`.
   Many migrations patch existing functions by text replacement of `pg_get_functiondef(...)`; they raise an
@@ -129,3 +129,4 @@ Migrations **0091–0098** are applied. Edge functions deployed: `fee-slip` v3, 
 - Checked live: signed-out visitors read only campuses / crash courses / shop items; a student sees only their own rows and files; a parent only their linked children; Sir's login without the 2-step code sees nothing.
 - Still to do by hand: turn on **Leaked password protection** (Supabase → Authentication → Passwords). Optional: a site-wide hourly cap in `slip-check` `gate()` (it trusts `x-forwarded-for` for its 40/hour limit).
 - **0104 live classes**: `live_classes`, `live_chat`, `live_mutes` (row security; realtime). Sir (admin) starts/ends with `live_start` / `live_end` (end saves a lecture, topic "Live classes"); Sir, managers and assistants moderate with `live_chat_set`, `live_msg_delete`, `live_mute` (class or always), `live_unmute`. Students write only through `live_say` (watching, live, chat open, not muted, 3 s apart, 12/min). Admin UI `assets/js/live.js` (Live tab); portal UI in the MFM repo `assets/campus/live.js` + `live.css`.
+- **0105**: class chat private by default (`live_classes.chat_public`); a student sees their own messages + the team's; Sir switches "Chat shown to students" with `live_chat_public`.
