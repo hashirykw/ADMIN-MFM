@@ -1135,13 +1135,16 @@
     SROWS = (data || []).filter(r => r.p); renderStudents();
   })());
   /* search by ID ("MFM-1042", "xa1042" or just "1042"), name or phone */
+  /* GR / roll numbers: compared without spaces, dashes or leading zeros, any case ("GR-0536" = "536") */
+  const grKey = v => String(v || "").toLowerCase().replace(/^gr\s*/, "").replace(/[\s\-\/.#]/g, "").replace(/^0+(?=\w)/, "");
   function filteredStudents() {
     const raw = $("#stSearch").value.trim().toLowerCase(), seen = $("#stSeen").value, wk = Date.now() - 7 * 864e5;
     const idq = raw.replace(/^mfm-?/, ""), digits = raw.replace(/\D/g, "");
     const hit = r => {
       if (!raw) return true;
       const id = r.p.login_id.toLowerCase();
-      if (/^(mfm-?)?\d+$/.test(raw)) return id === "mfm-" + idq || (raw.length >= 6 && digits && (r.p.phone || "").replace(/\D/g, "").includes(digits)) || id.endsWith("-" + idq);
+      if (/^(mfm-?)?\d+$/.test(raw)) return id === "mfm-" + idq || (raw.length >= 6 && digits && (r.p.phone || "").replace(/\D/g, "").includes(digits)) || id.endsWith("-" + idq) || (!/^mfm/.test(raw) && grKey(r.gr_no) === grKey(raw));
+      if (/^gr\s*/.test(raw) && grKey(raw.replace(/^gr\s*/, ""))) return grKey(r.gr_no) === grKey(raw.replace(/^gr\s*/, ""));
       return (r.p.full_name + " " + r.p.login_id + " " + (r.p.phone || "") + " " + (r.gr_no ? "gr " + r.gr_no : "") + " " + (r.parents || []).map(x => x.parent ? x.parent.login_id : "").join(" ")).toLowerCase().includes(raw);
     };
     const mon = feeMonth();
@@ -1255,15 +1258,16 @@
     const campus = $("#aCampus").value, date = $("#aDate").value;
     if (!campus) return $("#aHost").innerHTML = `<div class="empty">No campus assigned to you yet. Ask Sir Fazil to add one.</div>`;
     $("#aHost").innerHTML = skel(6);
-    const { data: st } = await sb.from("students").select("id, syllabus, p:profiles!students_id_fkey(full_name, login_id, status)").eq("campus_id", campus);
+    const { data: st } = await sb.from("students").select("id, syllabus, gr_no, p:profiles!students_id_fkey(full_name, login_id, status)").eq("campus_id", campus);
     AROWS = (st || []).filter(r => r.p && r.p.status === "active").sort((a, b) => a.p.full_name.localeCompare(b.p.full_name));
+    $("#aGrMsg").textContent = ""; $("#aGrMsg").className = "att-grmsg";
     const { data: att } = AROWS.length ? await sb.from("attendance").select("student_id, status").eq("class_date", date).in("student_id", AROWS.map(r => r.id)) : { data: [] };
     ASAVED = {}; (att || []).forEach(a => { ASAVED[a.student_id] = a.status; }); AMARK = { ...ASAVED };
     renderAtt();
   };
   function renderAtt() {
     $("#aHost").innerHTML = AROWS.length ? AROWS.map((r, i) => `<div class="att${(AMARK[r.id] || "") !== (ASAVED[r.id] || "") ? " dirty" : ""}" data-a="${r.id}">
-      <span class="att__no">${i + 1}</span><span class="av">${esc(initials(r.p.full_name))}</span><div class="att__n"><b>${esc(r.p.full_name)}</b><span>${esc(r.p.login_id)} · ${esc(r.syllabus || "")}</span></div>
+      <span class="att__no">${i + 1}</span><span class="av">${esc(initials(r.p.full_name))}</span><div class="att__n"><b>${esc(r.p.full_name)}</b><span>${esc(r.p.login_id)}${r.gr_no ? ` · GR <b class="mono">${esc(r.gr_no)}</b>` : ""} · ${esc(r.syllabus || "")}</span></div>
       <div class="seg3">${["present", "absent", "late"].map(v => `<button type="button" data-v="${v}" class="${AMARK[r.id] === v ? "on" : ""}">${v[0].toUpperCase() + v.slice(1)}</button>`).join("")}</div></div>`).join("")
       : `<div class="empty">No active students in this campus yet.</div>`;
     const n = AROWS.filter(r => (AMARK[r.id] || "") !== (ASAVED[r.id] || "")).length;
@@ -1274,6 +1278,19 @@
   $("#aHost").addEventListener("click", e => {
     const b = e.target.closest("[data-v]"); if (!b) return;
     const id = b.closest("[data-a]").dataset.a; AMARK[id] = AMARK[id] === b.dataset.v ? undefined : b.dataset.v; renderAtt();
+  });
+  /* type a GR / roll number + Enter: marks that student (Present unless Absent or Late is picked); the name shows so a slip is caught */
+  let AGRS = "present";
+  $("#aGrSeg").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; AGRS = b.dataset.v; $$("#aGrSeg [data-v]").forEach(x => x.classList.toggle("mini--on", x === b)); $("#aGr").focus(); });
+  $("#aGrForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const inp = $("#aGr"), v = inp.value.trim(), msg = $("#aGrMsg"); if (!v) return;
+    const hits = AROWS.filter(r => r.gr_no && grKey(r.gr_no) === grKey(v));
+    if (hits.length !== 1) { msg.className = "att-grmsg bad"; msg.textContent = hits.length ? `GR ${v} belongs to ${hits.length} students here: tap the right one below.` : `No student with GR ${v} at this campus.`; inp.select(); return; }
+    const r = hits[0]; AMARK[r.id] = AGRS; renderAtt();
+    msg.className = "att-grmsg ok"; msg.textContent = `GR ${v} · ${r.p.full_name} · ${AGRS[0].toUpperCase() + AGRS.slice(1)}`;
+    inp.value = ""; inp.focus();
+    const row = $(`[data-a="${r.id}"]`); if (row) { row.classList.remove("flash"); void row.offsetWidth; row.classList.add("flash"); }
   });
   $("#aAllP").addEventListener("click", () => { AROWS.forEach(r => { if (!AMARK[r.id]) AMARK[r.id] = "present"; }); renderAtt(); });
   $("#aClear").addEventListener("click", () => { AMARK = { ...ASAVED }; renderAtt(); });

@@ -61,7 +61,7 @@
     <span class="ad__ttl"><b>Sir Fazil Maniya</b><small id="whoRole">Admin</small></span>
     <form class="gfind" id="gFind" role="search" autocomplete="off">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="gFindIn" type="search" placeholder="Find a student: MFM-0012, name or phone" aria-label="Find a student by ID, name or phone" enterkeyhint="search">
+      <input id="gFindIn" type="search" placeholder="Find a student: MFM-0012, GR, name or phone" aria-label="Find a student by ID, name or phone" enterkeyhint="search">
     </form>
     <div class="ad__who">
       <button class="ibtn ibtn--portal" id="btnPortal" type="button" aria-label="Open the student portal as MFM-00" title="Open the student portal as Sir (MFM-00)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span>Portal</span></button>
@@ -423,6 +423,12 @@
           <div class="fld"><label for="aCampus">Campus</label><select id="aCampus"></select></div>
           <div class="fld"><label for="aDate">Class date</label><input id="aDate" type="date"></div>
         </div>
+        <form class="att-gr" id="aGrForm" autocomplete="off">
+          <label for="aGr">Mark by GR / roll number</label>
+          <div class="att-gr__row"><input id="aGr" inputmode="text" maxlength="30" placeholder="Type a GR number, press Enter" enterkeyhint="next">
+            <span class="seg" id="aGrSeg" role="group" aria-label="Mark as"><button class="mini mini--on" type="button" data-v="present">Present</button><button class="mini" type="button" data-v="absent">Absent</button><button class="mini" type="button" data-v="late">Late</button></span></div>
+          <p class="att-grmsg" id="aGrMsg" aria-live="polite"></p>
+        </form>
         <div class="filters"><button class="mini" id="aAllP" type="button">Everyone present</button><button class="mini" id="aClear" type="button">Clear</button><span class="att-tally" id="aTally" aria-live="polite"></span></div>
         <div id="aHost"></div>
         <div class="savebar" id="aSave" hidden><span id="aSaveTxt">Unsaved changes</span><button class="btn" id="aSaveBtn" type="button">Save attendance</button></div>
