@@ -1748,3 +1748,20 @@ input:focus,select:focus,textarea:focus{border-color:var(--ember)!important;box-
 .venue-box[hidden]{display:none}
 .venue-box .lbl small{font-weight:500;opacity:.65}
 @media(max-width:900px){.venue-box .grid3{grid-template-columns:1fr}}
+/* ---------------------------------------------------------------- tab strips (Dec 2026)
+   Laptops: every tab is on screen; the row wraps instead of running off the edge.
+   Phones: the row slides sideways (swipe, or drag with a mouse); a fade shows which side has more, and the open tab is kept in view. */
+@media (min-width:761px){
+  .tabsA{flex-wrap:wrap;overflow:visible}
+  .tabsA button{flex:1 1 auto;padding-left:clamp(8px,.8vw,15px);padding-right:clamp(8px,.8vw,15px)}
+  .an-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));overflow:visible}
+  .an-tabs button{justify-content:flex-start;padding-left:16px}
+}
+@media (max-width:760px){
+  .tabsA,.an-tabs{scroll-snap-type:x proximity;scroll-padding:0 24px;overscroll-behavior-x:contain}
+  .tabsA button,.an-tabs button{scroll-snap-align:center}
+  .tabsA.sx-r,.an-tabs.sx-r{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}
+  .tabsA.sx-l,.an-tabs.sx-l{-webkit-mask:linear-gradient(90deg,transparent,#000 44px);mask:linear-gradient(90deg,transparent,#000 44px)}
+  .tabsA.sx-l.sx-r,.an-tabs.sx-l.sx-r{-webkit-mask:linear-gradient(90deg,transparent,#000 44px,#000 calc(100% - 44px),transparent);mask:linear-gradient(90deg,transparent,#000 44px,#000 calc(100% - 44px),transparent)}
+}
+.sx-drag,.sx-drag *{cursor:grabbing!important;user-select:none}

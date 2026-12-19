@@ -4429,3 +4429,37 @@
 
   start();
 })();
+
+/* tab strips: on phones they slide sideways. A fade shows which side has more, the open tab stays in view,
+   and on a laptop a narrow strip can be dragged with the mouse (Dec 2026). */
+(function () {
+  "use strict";
+  const sel = ".tabsA, .an-tabs";
+  const over = s => s.scrollWidth > s.clientWidth + 2;
+  function edge(s) { const m = over(s); s.classList.toggle("sx-l", m && s.scrollLeft > 4); s.classList.toggle("sx-r", m && s.scrollLeft + s.clientWidth < s.scrollWidth - 4); }
+  function center(s, smooth) {
+    const on = s.querySelector('.on, [aria-selected="true"]'); if (!on || !over(s)) return edge(s);
+    const left = on.offsetLeft - (s.clientWidth - on.offsetWidth) / 2;
+    s.scrollTo({ left: Math.max(0, left), behavior: smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto" });
+    edge(s); setTimeout(() => edge(s), 400);
+  }
+  function wire(s) {
+    if (s._sx) return; s._sx = true;
+    s.addEventListener("scroll", () => edge(s), { passive: true });
+    new MutationObserver(ms => { if (ms.some(m => m.attributeName === "class" || m.attributeName === "aria-selected")) center(s, true); })
+      .observe(s, { subtree: true, attributes: true, attributeFilter: ["class", "aria-selected"] });
+    /* mouse drag: a press that moves more than 6px scrolls the strip and does not click the tab under it */
+    let x0 = 0, l0 = 0, down = false, moved = false;
+    s.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" || !over(s)) return; down = true; moved = false; x0 = e.clientX; l0 = s.scrollLeft; });
+    addEventListener("pointermove", e => { if (!down) return; const dx = e.clientX - x0; if (!moved && Math.abs(dx) > 6) { moved = true; s.classList.add("sx-drag"); } if (moved) s.scrollLeft = l0 - dx; });
+    addEventListener("pointerup", () => { if (!down) return; down = false; s.classList.remove("sx-drag"); if (moved) setTimeout(() => { moved = false; }, 0); });
+    s.addEventListener("click", e => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);
+    center(s, false);
+  }
+  const all = () => document.querySelectorAll(sel).forEach(wire);
+  const refresh = () => document.querySelectorAll(sel).forEach(s => center(s, false));
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", all); else all();
+  addEventListener("resize", refresh);
+  /* strips inside panes that were hidden measure 0 wide: re-centre when a pane opens */
+  addEventListener("hashchange", () => setTimeout(() => { all(); refresh(); }, 60));
+})();
