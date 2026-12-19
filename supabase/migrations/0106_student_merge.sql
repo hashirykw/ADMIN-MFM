@@ -153,7 +153,7 @@ begin
   insert into public.student_merges (keep_id, drop_id, decided, detail)
   values (p_keep, p_drop, 'merged', jsonb_build_object('moved', moved, 'drop_login', dp.login_id, 'drop_status', dp.status,
           'before', jsonb_build_object('extra_campus_ids', k.extra_campus_ids, 'ai_limit', k.ai_limit, 'ai_extra', k.ai_extra, 'ai_extra_tests', k.ai_extra_tests,
-                                       'paid_until', k.paid_until, 'course_until', k.course_until, 'course_sections', k.course_sections, 'gr_no', k.gr_no))))
+                                       'paid_until', k.paid_until, 'course_until', k.course_until, 'course_sections', k.course_sections, 'gr_no', k.gr_no)))
   returning id into v_id;
   insert into public.activity_log (actor_id, actor_role, action, entity, entity_id, detail)
   values (auth.uid(), case when private.is_admin() then 'admin' else 'assistant' end, 'student.merged', 'student', p_keep::text,

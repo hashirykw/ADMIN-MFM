@@ -28,7 +28,7 @@ The client is **Sir Mohammad Fazil Maniya** (O Level Islamiyat 2058 / IGCSE 0493
 
 ## How to apply changes
 
-- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0106**) and apply it with the Supabase MCP
+- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0108**) and apply it with the Supabase MCP
   `apply_migration` tool (it can ask for a confirmation that only shows in the Claude **desktop** app; if it times out,
   ask Sharjeel to open the chat on his computer). Don't push DDL through `execute_sql`.
   Many migrations patch existing functions by text replacement of `pg_get_functiondef(...)`; they raise an
@@ -131,3 +131,4 @@ Migrations **0091–0098** are applied. Edge functions deployed: `fee-slip` v3, 
 - **0104 live classes**: `live_classes`, `live_chat`, `live_mutes` (row security; realtime). Sir (admin) starts/ends with `live_start` / `live_end` (end saves a lecture, topic "Live classes"); Sir, managers and assistants moderate with `live_chat_set`, `live_msg_delete`, `live_mute` (class or always), `live_unmute`. Students write only through `live_say` (watching, live, chat open, not muted, 3 s apart, 12/min). Admin UI `assets/js/live.js` (Live tab); portal UI in the MFM repo `assets/campus/live.js` + `live.css`.
 - **0105**: class chat private by default (`live_classes.chat_public`); a student sees their own messages + the team's; Sir switches "Chat shown to students" with `live_chat_public`.
 - **0107 planned live classes**: `live_schedule` (row security like `live_classes`), `live_plan` / `live_unplan` / `live_plan_started` (admin only), `live_for_child(p_student)` for parents (no video ids). Admin UI: "Planned classes" in the Live tab; portal UI: `live.js` + the Live classes section in the MFM repo. Planning sends no notification. Tests: `LENIENT=1 python3 tests/live_schedule_test.py`.
+- **0106 merges** (applied 19 Dec, fixed a bracket before applying): `students.extra_campus_ids`; assistants of an extra campus see the student (`can_see_student`, `students_ta_upd`). `merge_suggestions()` pairs active students with the same phone, or same name + GR; staff decide with `student_merge(keep, drop)` / `student_merge_decline(a, b)`; Sir undoes with `student_merge_undo(id)`; `merge_history()`. Merge moves rows from 21 tables (duplicates on the same day/lecture keep the kept portal's row), adds limits, links campuses, pauses the second login. Tested in a rolled-back transaction: suggested by phone, attendance moved (1) and deduplicated (1), limit 20+20=40, second try refused, undo restores limit 20 and the second login.
