@@ -1330,7 +1330,7 @@
   /* Sir never sees model names: the careful model and the standard model */
   const AI_NAME = m => /opus/.test(m || "") ? "best AI" : /sonnet/.test(m || "") ? "careful AI" : /haiku/.test(m || "") ? "standard AI" : "AI";
   const rs2 = v => "Rs " + (Number(v) || 0).toFixed(2);
-  /* assistants' rechecks run at :35 past every hour and come back within about an hour */
+  /* rechecks run at :05 and :35 past every hour and come back within about 30 minutes */
   /* what a careful-AI recheck of this paper should cost, worked out from its pages and text the same way the
      checker prices it (Rs 300 a dollar, +3%): "about" is a usual reply, "most" is the longest reply it may write.
      The TAs' rechecks go in the hourly batch at half price; Sir's own run straight away at full price. */
@@ -1341,7 +1341,7 @@
     const rs = out => Math.max(1, Math.round((inTok * pi + out * po) / 1e6 * 309 * (batch ? 0.5 : 1)));
     return { about: rs(pages ? (short ? 3000 : 5500) : (short ? 1700 : 2600)), most: rs(16000) };
   }
-  function taNext(from) { const t = new Date(from || Date.now()), n = new Date(t); n.setSeconds(0, 0); n.setMinutes(35); if (n <= t) n.setHours(n.getHours() + 1); return +n; }
+  function taNext(from) { const t = new Date(from || Date.now()), n = new Date(t); n.setSeconds(0, 0); for (const m of [5, 35, 65]) { n.setMinutes(m); if (n > t) return +n; } return +n; }
   const hhmm = t => new Date(t).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Karachi" }).replace(/^0:/, "12:");
   function paperCard(p) {
     const fb = p.ai_feedback && !Array.isArray(p.ai_feedback) ? p.ai_feedback : {}, pts = Array.isArray(p.ai_feedback) ? p.ai_feedback : (fb.points || []);
