@@ -434,6 +434,7 @@
     else { const { data: ac } = await sb.from("assistant_campuses").select("campus_id").eq("assistant_id", ME.id); MYCAMPUS = (ac || []).map(r => r.campus_id); }
     fillCampusSelects();
     buildTabs(); startTodo();
+    window.MFM_LIVE && MFM_LIVE.peek({ sb, esc, toast, ask, admin: isAdmin(), campuses: CAMPUSES, me: ME });
     loadStats();
     initNotifications();
     initInstall();
@@ -504,8 +505,8 @@
   }
 
   /* ---------------------------------------------------------------- tabs */
-  const TABS_ADMIN = [["home", "Overview"], ["insights", "Analytics"], ["queries", "Queries"], ["reviews", "Reviews"], ["students", "Students"], ["attendance", "Attendance"], ["papers", "Papers"], ["lectures", "Lectures"], ["crash", "Crash & workshops"], ["team", "Assistants"], ["campuses", "Campuses"], ["log", "Activity"]];
-  const TABS_TA = [["home", "Overview"], ["queries", "Queries"], ["students", "Students"], ["attendance", "Attendance"], ["papers", "Papers"], ["engage", "Student activity"], ["crash", "Workshop passes"], ["campuses", "Campuses"]];
+  const TABS_ADMIN = [["home", "Overview"], ["insights", "Analytics"], ["queries", "Queries"], ["reviews", "Reviews"], ["students", "Students"], ["attendance", "Attendance"], ["papers", "Papers"], ["lectures", "Lectures"], ["live", "Live"], ["crash", "Crash & workshops"], ["team", "Assistants"], ["campuses", "Campuses"], ["log", "Activity"]];
+  const TABS_TA = [["home", "Overview"], ["queries", "Queries"], ["students", "Students"], ["attendance", "Attendance"], ["papers", "Papers"], ["live", "Live"], ["engage", "Student activity"], ["crash", "Workshop passes"], ["campuses", "Campuses"]];
   const LOADED = {};
   function buildTabs() {
     if (isAdmin() && $("#actCard")) { const an = $('[data-pane="insights"]'), q = $('[data-pane="insights"] > [data-tab="ai"]'); an.insertBefore($("#actCard"), q || null); }
@@ -571,6 +572,7 @@
   }
 
   const LOAD = {};
+  LOAD.live = () => window.MFM_LIVE && MFM_LIVE.load({ sb, esc, toast, ask, admin: isAdmin(), campuses: CAMPUSES, me: ME });
 
   /* ================================================================= OVERVIEW */
   LOAD.home = async () => {
