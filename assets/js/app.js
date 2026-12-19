@@ -226,6 +226,7 @@
     $$("[data-tab]", nav).forEach(b => { const on = b.dataset.tab === ok; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; });
     nav.dataset.on = ok || "";
     if (ok === "asg") asgLoad($(`[data-pane="${pane}"] [data-asg]`));
+    if (ok === "merges" && ME) window.MFM_MERGE && MFM_MERGE.load({ sb, esc, toast, ask, admin: isAdmin() });
     if (save && ok) try { localStorage.setItem("mfm-tab-" + pane, ok); } catch (e) {}
   }
   function pgSync(nav) {

@@ -359,7 +359,12 @@
 
     <!-- STUDENTS -->
     <section class="pane" data-pane="students">
-      <nav class="an-tabs pg-tabs" data-tabs="students" role="tablist" aria-label="Students sections"><button type="button" role="tab" data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Students<small>Find and edit</small></span></button><button type="button" role="tab" data-tab="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add a student<small>New logins</small></span></button></nav>
+      <nav class="an-tabs pg-tabs" data-tabs="students" role="tablist" aria-label="Students sections"><button type="button" role="tab" data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Students<small>Find and edit</small></span></button><button type="button" role="tab" data-tab="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add a student<small>New logins</small></span></button><button type="button" role="tab" data-tab="merges"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v6a6 6 0 0 0 6 6h0a6 6 0 0 0 6-6V3"/><path d="M12 15v6"/></svg><span>Merges<small>Two portals, one student</small></span></button></nav>
+      <div class="card" data-tab="merges">
+        <div class="card__h"><h3>Suggested merges</h3><span class="sp"><button class="mini" type="button" id="mgRe">Look again</button></span></div>
+        <p class="card__s">Students who seem to have two portals (same phone, or same name and GR), for example one from school and one from coaching. Check both side by side, then merge them into one portal or keep them separate. One portal means one place on the leaderboard and both check limits added together.</p>
+        <div id="mgHost"></div>
+      </div>
       <div class="card ext-card" data-tab="list" id="extCard">
         <div class="card__h"><h3>Extend access</h3></div>
         <p class="card__s">Give a whole group more days on the portal, for example before a paper. Locked students are opened again.</p>
@@ -721,5 +726,6 @@
 <script src="/assets/js/notes-topics.js"></script>
 <script src="/assets/js/app.js"></script>
 <script src="/assets/js/live.js"></script>
+<script src="/assets/js/merge.js"></script>
 </body>
 </html>

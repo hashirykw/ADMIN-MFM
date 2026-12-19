@@ -1,8 +1,8 @@
 /* Sir Fazil Maniya · admin panel service worker
    Makes the panel installable, keeps the shell (HTML, CSS, JS, fonts) for a fast start, shows push
    notifications and opens the right tab when one is tapped. Data from Supabase is NEVER cached. */
-const VERSION = "mfm-admin-2026-12-19f";
-const SHELL = ["/", "/assets/css/admin.css", "/assets/js/config.js", "/assets/js/supabase.js", "/assets/js/notes-topics.js", "/assets/js/app.js", "/assets/js/live.js", "/assets/js/theme.js", "/assets/img/mfm-mark.svg",
+const VERSION = "mfm-admin-2026-12-19g";
+const SHELL = ["/", "/assets/css/admin.css", "/assets/js/config.js", "/assets/js/supabase.js", "/assets/js/notes-topics.js", "/assets/js/app.js", "/assets/js/live.js", "/assets/js/merge.js", "/assets/js/theme.js", "/assets/img/mfm-mark.svg",
   "/assets/fonts/onest-latin-400-normal.woff2", "/assets/fonts/onest-latin-500-normal.woff2", "/assets/fonts/onest-latin-600-normal.woff2", "/assets/fonts/onest-latin-700-normal.woff2",
   "/assets/fonts/unbounded-latin-700-normal.woff2", "/assets/icons/icon-192.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
