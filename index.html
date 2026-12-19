@@ -86,28 +86,29 @@
 
     <!-- OVERVIEW -->
     <section class="pane" data-pane="home">
-      <div class="card" data-admin>
+      <nav class="an-tabs pg-tabs" data-tabs="home" role="tablist" aria-label="Overview sections"><button type="button" role="tab" data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Today<small>What needs you</small></span></button><button type="button" role="tab" data-tab="team"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M19 14.8c1.5.9 2.4 2.6 2.7 5.2"/></svg><span>Team &amp; campuses<small>Who is on top of it</small></span></button><button type="button" role="tab" data-tab="announce"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a2 2 0 0 0 2 2h2l5 4V5L7 9H5a2 2 0 0 0-2 2z"/><path d="M16 8a5 5 0 0 1 0 8"/></svg><span>Announce<small>News and papers of the month</small></span></button></nav>
+      <div class="card" data-tab="team" data-admin>
         <div class="card__h"><h3>Your assistants</h3><span class="sp"><button class="mini" data-go="team">Manage</button></span></div>
         <p class="card__s">Who's on top of their queries, attendance and papers this week.</p>
         <div id="teamPend"></div>
         <div class="scrollx" id="teamMini"></div>
       </div>
-      <div class="card">
+      <div class="card" data-tab="today">
         <div class="card__h"><h3>Needs attention</h3></div>
         <div id="homeTodo"></div>
       </div>
-      <div class="card" id="coCard">
+      <div class="card" data-tab="team" id="coCard">
         <div class="card__h"><h3>Campuses at a glance</h3><span class="sp"><span class="hint" id="coMonth"></span></span></div>
         <p class="card__s">Students on each campus and this month's tests at every step. Online, directly with Sir Fazil counts as a campus.</p>
         <div id="coTotals" class="co-tot"></div>
         <div id="coHost"></div>
       </div>
-      <div class="card" id="pomCard">
+      <div class="card" data-tab="announce" id="pomCard">
         <div class="card__h"><h3>Papers of the month</h3><span class="sp"><select id="pomMonth" class="mini-sel" aria-label="Month"></select></span></div>
         <p class="card__s" id="pomIntro">Picked from released tests: the highest mark, the one that made the checker laugh, and the one that needs the most help.</p>
         <div id="pomHost" class="pom"></div>
       </div>
-      <div class="card">
+      <div class="card" data-tab="announce">
         <div class="card__h"><h3>Send an announcement</h3></div>
         <p class="card__s">Goes to every student of the campus in their portal and on their phone. Tick parents to tell them too.</p>
         <form id="fAnn" novalidate>
@@ -122,7 +123,7 @@
         </form>
         <div id="anHost" class="log"></div>
       </div>
-      <div class="card" data-admin>
+      <div class="card" data-tab="today" data-admin>
         <div class="card__h"><h3>Latest activity</h3><span class="sp"><button class="mini" data-go="log">Full log</button></span></div>
         <div id="homeLog" class="log"></div>
       </div>
@@ -359,13 +360,13 @@
 
     <!-- STUDENTS -->
     <section class="pane" data-pane="students">
-      <nav class="an-tabs pg-tabs" data-tabs="students" role="tablist" aria-label="Students sections"><button type="button" role="tab" data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Students<small>Find and edit</small></span></button><button type="button" role="tab" data-tab="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add a student<small>New logins</small></span></button><button type="button" role="tab" data-tab="merges"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v6a6 6 0 0 0 6 6h0a6 6 0 0 0 6-6V3"/><path d="M12 15v6"/></svg><span>Merges<small>Two portals, one student</small></span></button></nav>
+      <nav class="an-tabs pg-tabs" data-tabs="students" role="tablist" aria-label="Students sections"><button type="button" role="tab" data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Students<small>Find and edit</small></span></button><button type="button" role="tab" data-tab="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add a student<small>New logins</small></span></button><button type="button" role="tab" data-tab="extend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg><span>Extend access<small>Fees and dates</small></span></button><button type="button" role="tab" data-tab="merges"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v6a6 6 0 0 0 6 6h0a6 6 0 0 0 6-6V3"/><path d="M12 15v6"/></svg><span>Merges<small>Two portals, one student</small></span></button></nav>
       <div class="card" data-tab="merges">
         <div class="card__h"><h3>Suggested merges</h3><span class="sp"><button class="mini" type="button" id="mgRe">Look again</button></span></div>
         <p class="card__s">Students who seem to have two portals (same phone, or same name and GR), for example one from school and one from coaching. Check both side by side, then merge them into one portal or keep them separate. One portal means one place on the leaderboard and both check limits added together.</p>
         <div id="mgHost"></div>
       </div>
-      <div class="card ext-card" data-tab="list" id="extCard">
+      <div class="card ext-card" data-tab="extend" id="extCard">
         <div class="card__h"><h3>Extend access</h3></div>
         <p class="card__s">Give a whole group more days on the portal, for example before a paper. Locked students are opened again.</p>
         <form id="fExt" class="grid3" novalidate>
