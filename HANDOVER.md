@@ -28,7 +28,7 @@ The client is **Sir Mohammad Fazil Maniya** (O Level Islamiyat 2058 / IGCSE 0493
 
 ## How to apply changes
 
-- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0099**) and apply it with the Supabase MCP
+- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0104**) and apply it with the Supabase MCP
   `apply_migration` tool (it can ask for a confirmation that only shows in the Claude **desktop** app; if it times out,
   ask Sharjeel to open the chat on his computer). Don't push DDL through `execute_sql`.
   Many migrations patch existing functions by text replacement of `pg_get_functiondef(...)`; they raise an
@@ -121,3 +121,10 @@ Migrations **0091–0098** are applied. Edge functions deployed: `fee-slip` v3, 
 - `private.ai_sweep()` now counts its 12 minutes from `coalesce(marking_at, created_at)`. Before this, a queued or re-sent paper older than 12 minutes could be swept to Sir mid-check, and the paid result was thrown away (finish() only saves while status = 'marking').
 - MFM-00 (Sir's demo account, 4d9d85c9…) has `ai_limit = 300`, so Sir can put papers through his own portal. The overall monthly cap (ai_budget_rs) still applies.
 - 21 recheck papers (paper "Recheck · …") are under MFM-00, all marked, waiting in Papers.
+
+### 19 Dec 2026 — security pass
+- **0101** batches back within 30 minutes (TA rechecks at :05/:35, `ai-batch-tick` every 5 min); current settings saved as the defaults.
+- **0102** staff-only functions (34: `gate_*`, `class_*`, `ai_credit_*`, `pay_details_set`, …) can no longer be called signed-out (EXECUTE revoked from `anon`/`public`; they still check roles inside).
+- **0103** site-wide ceiling: past 120 free answer checks in an hour, new ones get "too many, try later".
+- Checked live: signed-out visitors read only campuses / crash courses / shop items; a student sees only their own rows and files; a parent only their linked children; Sir's login without the 2-step code sees nothing.
+- Still to do by hand: turn on **Leaked password protection** (Supabase → Authentication → Passwords). Optional: a site-wide hourly cap in `slip-check` `gate()` (it trusts `x-forwarded-for` for its 40/hour limit).
