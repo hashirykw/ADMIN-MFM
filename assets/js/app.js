@@ -4025,6 +4025,7 @@
   $("#gFind").addEventListener("submit", async e => {
     e.preventDefault();
     const v = $("#gFindIn").value.trim(); if (!v) return;
+    if (/^p-?\d+$/i.test(v)) { $("#gFindIn").blur(); return openParent("P-" + v.replace(/\D/g, "")); }
     $("#stSearch").value = v; go("students"); pgTab("students", "list");
     await (LOAD._stu || LOAD.students());
     const hit = filteredStudents();
@@ -4034,6 +4035,23 @@
   });
 
   /* ================================================================= STUDENT PROFILE: progress, devices, attendance */
+  /* a parent login by its ID (P-12): who it covers, and a new password when they've lost theirs */
+  async function openParent(pid) {
+    const { data: p } = await sb.from("profiles").select("id, full_name, login_id, phone, status, role").eq("login_id", pid).eq("role", "parent").maybeSingle();
+    if (!p) return toast(`No parent login ${pid}`, 1);
+    const { data: kids } = await sb.rpc("parent_children_of", { p_parent: p.id });
+    const b = modal(p.full_name || pid, `
+      <div class="cred"><div class="cred__f"><span>Parent ID</span><b class="mono">${esc(p.login_id)}</b></div>
+        <div class="cred__f"><span>Phone</span><b>${esc(p.phone || "—")}</b></div>
+        <div class="cred__f"><span>Children</span><b>${kids && kids.length ? kids.map(k => esc(k.login_id + " · " + k.full_name)).join("<br>") : "—"}</b></div></div>
+      <div class="filters" style="margin-top:14px"><button class="btn" type="button" data-ppw>New password</button></div>`);
+    b.querySelector("[data-ppw]").addEventListener("click", async () => {
+      if (!(await ask({ title: `Give ${p.login_id} a new password?`, text: "The old one stops working straight away. The new one shows once, here.", ok: "New password" }))) return;
+      const x = await fn("admin-users", { action: "reset_password", user_id: p.id });
+      if (!x || !x.ok) return toast(REASON[x && x.reason] || "Couldn't reset it", 1);
+      modal("New password", credCard("parent", x.name, x.login_id, x.password, x.phone, null, x.mailed));
+    });
+  }
   async function openStudent(id) {
     const r = SROWS.find(x => x.id === id);
     const b = modal(r ? r.p.full_name : "Student", skel(3));

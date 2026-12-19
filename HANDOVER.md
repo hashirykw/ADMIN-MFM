@@ -28,7 +28,7 @@ The client is **Sir Mohammad Fazil Maniya** (O Level Islamiyat 2058 / IGCSE 0493
 
 ## How to apply changes
 
-- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0108**) and apply it with the Supabase MCP
+- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0110**) and apply it with the Supabase MCP
   `apply_migration` tool (it can ask for a confirmation that only shows in the Claude **desktop** app; if it times out,
   ask Sharjeel to open the chat on his computer). Don't push DDL through `execute_sql`.
   Many migrations patch existing functions by text replacement of `pg_get_functiondef(...)`; they raise an
@@ -132,3 +132,5 @@ Migrations **0091–0098** are applied. Edge functions deployed: `fee-slip` v3, 
 - **0105**: class chat private by default (`live_classes.chat_public`); a student sees their own messages + the team's; Sir switches "Chat shown to students" with `live_chat_public`.
 - **0107 planned live classes**: `live_schedule` (row security like `live_classes`), `live_plan` / `live_unplan` / `live_plan_started` (admin only), `live_for_child(p_student)` for parents (no video ids). Admin UI: "Planned classes" in the Live tab; portal UI: `live.js` + the Live classes section in the MFM repo. Planning sends no notification. Tests: `LENIENT=1 python3 tests/live_schedule_test.py`.
 - **0106 merges** (applied 19 Dec, fixed a bracket before applying): `students.extra_campus_ids`; assistants of an extra campus see the student (`can_see_student`, `students_ta_upd`). `merge_suggestions()` pairs active students with the same phone, or same name + GR; staff decide with `student_merge(keep, drop)` / `student_merge_decline(a, b)`; Sir undoes with `student_merge_undo(id)`; `merge_history()`. Merge moves rows from 21 tables (duplicates on the same day/lecture keep the kept portal's row), adds limits, links campuses, pauses the second login. Tested in a rolled-back transaction: suggested by phone, attendance moved (1) and deduplicated (1), limit 20+20=40, second try refused, undo restores limit 20 and the second login.
+- **0108**: MFM-00 is Sir's test portal (demo + board_hidden; left out of the campus overview counts). Its parent login is **P-0** (created 19 Dec with a random password nobody knows); P-1 keeps only MFM-1. Set P-0's password from the admin top search: type `P-0` → New password.
+- **0109** `parent_children_of(parent)`: the top search opens a parent login by its ID (P-12) with its children and a New password button (admin-users `reset_password` already handles parents).
