@@ -7,12 +7,12 @@
    ===================================================================================== */
 (function () {
   "use strict";
-  let X = null, CUR = null, chan = null, MSGS = [], MUTES = [], wired = false;
+  let X = null, CUR = null, chan = null, MSGS = [], MUTES = [], PLANS = [], PLAN = null, EDIT = null, wired = false;
   const $ = (s, el) => (el || document).querySelector(s), $$ = (s, el) => [...(el || document).querySelectorAll(s)];
   const fmt = t => new Date(t).toLocaleString("en-PK", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   const tm = t => new Date(t).toLocaleTimeString("en-PK", { hour: "numeric", minute: "2-digit" });
   const REASON = { title: "Give the class a title (3 letters or more).", link: "That doesn't look like a YouTube link. Copy it from YouTube's Share button.",
-    audience: "Pick who can watch: every class, a syllabus or a campus.", not_allowed: "Only Sir can start or end a class.", none: "That class has already ended." };
+    time: "Pick a day and time that hasn't passed.", audience: "Pick who can watch: every class, a syllabus or a campus.", not_allowed: "Only Sir can start or end a class.", none: "That class has already ended." };
 
   function audienceText(l) {
     if (l.all_students) return "Every class";
@@ -45,26 +45,92 @@
         </form>
       </div>
       <div id="lvNow"></div>
+      <div class="card" id="lvPlans"><div class="card__h"><h3>Planned classes</h3></div>
+        <p class="card__s">Students and their parents see these under <b>Live classes</b> in the portal. No notification goes out until you go live.</p>
+        <div id="lvPlanL"></div>
+        ${X.admin ? `<form id="lvPlanF" novalidate>
+          <div class="grid2">
+            <div class="fld"><label for="lpTitle">Class title <span class="rq">*</span></label><input id="lpTitle" maxlength="120" placeholder="e.g. The Battle of Badr · significance"></div>
+            <div class="fld"><label for="lpAt">Day and time <span class="rq">*</span></label><input id="lpAt" type="datetime-local"></div>
+            <div class="fld"><label for="lpMin">Length in minutes</label><input id="lpMin" type="number" inputmode="numeric" min="10" max="300" step="5" value="60"></div>
+            <div class="fld"><label for="lpNote">Note for students</label><input id="lpNote" maxlength="240" placeholder="e.g. Keep your Hadith booklet open"></div>
+          </div>
+          <div class="fld"><span class="lbl">Who it's for <span class="rq">*</span></span>
+            <div class="checks"><label class="chk"><input type="checkbox" name="pall"> Every class</label><label class="chk"><input type="checkbox" name="psyl" value="2058"> O Level 2058</label><label class="chk"><input type="checkbox" name="psyl" value="0493"> IGCSE 0493</label></div>
+            <div class="checks lv-camps">${camps.map(c => `<label class="chk"><input type="checkbox" name="pcamp" value="${X.esc(c.id)}"> ${X.esc(c.name)}</label>`).join("")}</div>
+          </div>
+          <div class="msg msg--bad" id="lpErr" hidden></div>
+          <button class="btn" type="submit" id="lpGo">Plan this class</button> <button class="mini" type="button" id="lpStop" hidden>Stop changing</button>
+        </form>` : ""}</div>
       <div class="card" id="lvPast"><div class="card__h"><h3>Past classes</h3></div><div id="lvPastL"><p class="muted">Loading…</p></div></div>`;
-    $("#lvAll").addEventListener("change", e => $$('.lv-aud input[name=syl], .lv-camps input', host).forEach(i => { i.disabled = e.target.checked; if (e.target.checked) i.checked = false; }));
+    $("#lvAll").addEventListener("change", e => $$('.lv-aud input[name=syl], #lvForm .lv-camps input', host).forEach(i => { i.disabled = e.target.checked; if (e.target.checked) i.checked = false; }));
     $("#lvForm").addEventListener("submit", start);
+    const pf = $("#lvPlanF"); if (!pf) return;
+    pf.elements.pall.addEventListener("change", lockAud);
+    pf.addEventListener("submit", savePlan);
+    $("#lpStop").addEventListener("click", () => fillPlan(null));
+    $("#lvPlanL").addEventListener("click", planClick);
+  }
+
+  /* ---------- planned classes ---------- */
+  const pad = n => String(n).padStart(2, "0"), local = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  function lockAud() { const f = $("#lvPlanF"), on = f.elements.pall.checked; $$("input[name=psyl], input[name=pcamp]", f).forEach(i => { i.disabled = on; if (on) i.checked = false; }); }
+  function fillPlan(p) {
+    const f = $("#lvPlanF"); EDIT = p ? p.id : null; f.reset(); $("#lpErr").hidden = true;
+    if (p) { $("#lpTitle").value = p.title; $("#lpAt").value = local(p.starts_at); $("#lpMin").value = p.minutes; $("#lpNote").value = p.note; f.elements.pall.checked = p.all_students;
+      $$("input[name=psyl]", f).forEach(i => { i.checked = p.syllabi.includes(i.value); }); $$("input[name=pcamp]", f).forEach(i => { i.checked = p.campus_ids.includes(i.value); }); }
+    lockAud(); $("#lpGo").textContent = p ? "Save changes" : "Plan this class"; $("#lpStop").hidden = !p;
+    if (p) f.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+  async function savePlan(e) {
+    e.preventDefault(); const f = $("#lvPlanF"), at = $("#lpAt").value, d = at ? new Date(at) : null, err = $("#lpErr"), b = $("#lpGo");
+    err.hidden = true; b.disabled = true;
+    const { data: r, error } = await X.sb.rpc("live_plan", { p: { id: EDIT || "", title: $("#lpTitle").value.trim(), note: $("#lpNote").value.trim(), starts_at: d && !isNaN(d) ? d.toISOString() : "", minutes: String($("#lpMin").value || 60),
+      all: f.elements.pall.checked, syllabi: $$("input[name=psyl]:checked", f).map(i => i.value), campuses: $$("input[name=pcamp]:checked", f).map(i => i.value) } });
+    b.disabled = false;
+    if (error || !r || !r.ok) { err.textContent = REASON[r && r.reason] || "Couldn't save the class. Try again."; err.hidden = false; return; }
+    X.toast(EDIT ? "Class changed." : "Class planned. It shows in the portal now."); fillPlan(null); await loadPlans();
+  }
+  async function loadPlans() {
+    const { data, error } = await X.sb.from("live_schedule").select("*").is("live_id", null).gte("starts_at", new Date(Date.now() - 6 * 3600e3).toISOString()).order("starts_at");
+    const card = $("#lvPlans"); if (card) card.hidden = !!error; if (error) return;
+    PLANS = data || [];
+    $("#lvPlanL").innerHTML = PLANS.length ? `<ul class="lv-past lv-plans">${PLANS.map(p => `<li data-id="${X.esc(p.id)}"><div><b>${X.esc(p.title)}</b><small>${new Date(p.starts_at).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true })} · ${p.minutes} min · ${X.esc(audienceText(p))}</small></div>
+      ${X.admin ? `<span class="sp"><button class="mini" type="button" data-p="live">Go live</button> <button class="mini" type="button" data-p="edit">Change</button> <button class="mini mini--bad" type="button" data-p="del">Cancel class</button></span>` : ""}</li>`).join("")}</ul>` : `<p class="muted">Nothing planned yet.</p>`;
+  }
+  async function planClick(e) {
+    const b = e.target.closest("[data-p]"); if (!b) return; const p = PLANS.find(x => x.id === b.closest("li").dataset.id); if (!p) return;
+    if (b.dataset.p === "edit") return fillPlan(p);
+    if (b.dataset.p === "live") {
+      if (CUR) return X.toast("End the class that's live first.", true);
+      PLAN = p.id; $("#lvTitle").value = p.title; $("#lvAll").checked = p.all_students; $("#lvAll").dispatchEvent(new Event("change"));
+      $$(".lv-aud input[name=syl]").forEach(i => { i.checked = p.syllabi.includes(i.value); }); $$("#lvForm .lv-camps input").forEach(i => { i.checked = p.campus_ids.includes(i.value); });
+      $("#lvStart").scrollIntoView({ block: "start", behavior: "smooth" }); $("#lvUrl").focus({ preventScroll: true }); X.toast("Paste the YouTube link, then Go live."); return;
+    }
+    if (!(await X.ask({ title: "Cancel this class?", text: `"${p.title}" leaves the portal. Students aren't notified, so tell them if they were expecting it.`, ok: "Cancel class", danger: true }))) return;
+    const { data: r } = await X.sb.rpc("live_unplan", { p_id: p.id });
+    if (r && r.ok) { if (EDIT === p.id) fillPlan(null); X.toast("Class cancelled."); await loadPlans(); } else X.toast("Couldn't cancel it.", true);
   }
 
   async function start(e) {
     e.preventDefault();
     const p = { title: $("#lvTitle").value.trim(), url: $("#lvUrl").value.trim(), all: $("#lvAll").checked,
-      syllabi: $$('.lv-aud input[name=syl]:checked').map(i => i.value), campuses: $$('.lv-camps input:checked').map(i => i.value) };
+      syllabi: $$('.lv-aud input[name=syl]:checked').map(i => i.value), campuses: $$('#lvForm .lv-camps input:checked').map(i => i.value) };
     const err = $("#lvErr"); err.hidden = true;
     const btn = $("#lvGo"); btn.disabled = true;
     const { data: r, error } = await X.sb.rpc("live_start", { p });
     btn.disabled = false;
     if (error || !r || !r.ok) { err.textContent = REASON[r && r.reason] || "Couldn't start the class. Try again."; err.hidden = false; return; }
+    const pl = PLANS.find(x => x.id === PLAN);
+    if (pl && pl.title === p.title) await X.sb.rpc("live_plan_started", { p_plan: PLAN, p_live: r.id });
+    PLAN = null;
     X.toast(`You're live. ${r.notified} student${r.notified === 1 ? "" : "s"} notified.`);
-    $("#lvForm").reset(); $$('.lv-aud input, .lv-camps input').forEach(i => { i.disabled = false; });
+    $("#lvForm").reset(); $$('.lv-aud input, #lvForm .lv-camps input').forEach(i => { i.disabled = false; });
     await refresh();
   }
 
   async function refresh() {
+    await loadPlans();
     const { data: lives } = await X.sb.from("live_classes").select("*").order("started_at", { ascending: false }).limit(12);
     const all = lives || [];
     const now = all.find(l => l.status === "live") || null;

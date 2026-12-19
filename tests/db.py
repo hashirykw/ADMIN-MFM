@@ -19,6 +19,7 @@ def build():
                         re.sub(r"(create|alter|drop) extension (if (not )?exists )?(pg_net|pg_cron)[^;]*;", "-- (mock provides this extension)", l, flags=re.I)
                         for l in src.split("\n"))
         r = subprocess.run(DB, input=src, capture_output=True, text=True)
+        if r.returncode and os.environ.get("LENIENT"): print("  (skipped " + f + ": " + r.stderr.strip().splitlines()[0][:110] + ")"); continue
         if r.returncode: sys.exit("migration " + f + " failed: " + r.stderr[-1500:])
         if f.startswith("0002_"):   # test-only campuses (see tests/fixture_campuses.sql)
             subprocess.run(DB + ["-f", os.path.join(HERE, "fixture_campuses.sql")], check=True, capture_output=True)

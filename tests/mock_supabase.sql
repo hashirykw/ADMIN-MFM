@@ -64,3 +64,6 @@ create or replace function auth.jwt() returns jsonb language sql stable as $$
                             'role', coalesce(nullif(current_setting('request.jwt.claim.role', true), ''), case when auth.uid() is null then 'anon' else 'authenticated' end))
          || case when nullif(current_setting('request.jwt.claim.session_id', true), '') is null then '{}'::jsonb
                  else jsonb_build_object('session_id', current_setting('request.jwt.claim.session_id', true)) end $$;
+
+/* the realtime publication that Supabase creates itself */
+create publication supabase_realtime;
