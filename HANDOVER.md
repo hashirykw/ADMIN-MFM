@@ -21,14 +21,16 @@ The client is **Sir Mohammad Fazil Maniya** (O Level Islamiyat 2058 / IGCSE 0493
    *"Instant check through our trained AI, in 30 minutes"*. The other choice is *"Checked by an experienced team within
    24 hours"*. Run `node tools/check-wording.mjs` in the MFM repo before every push. It must pass.
    (The admin panel, for Sir and his team, may say AI.)
-4. Keep the **GR / roll number** in campus registration. Sharjeel insisted on it.
+4. The **GR / roll number** is asked only at **TP Core (Jauhar), TP Core (Gulshan) and TP Core × TCR (North Nazimabad)**
+   (`campuses.gr_required`, migration 0110, Sharjeel 20 Dec 2026). Every other campus has no GR. One WhatsApp number
+   can make only **one** student account (sign-up refused with `phone_taken`; parent numbers are not limited).
 5. Notifications, pop-ups and cards must match **the website theme**: grid paper `rgba(20,26,22,.045)` 22px lines,
    ink `#141A16`, green `#195739`, white cards, Archivo Wide uppercase headings + Archivo body. **Not** green-and-gold.
 6. Replies to Sharjeel: short. He often writes from his phone.
 
 ## How to apply changes
 
-- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0110**) and apply it with the Supabase MCP
+- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0111**) and apply it with the Supabase MCP
   `apply_migration` tool (it can ask for a confirmation that only shows in the Claude **desktop** app; if it times out,
   ask Sharjeel to open the chat on his computer). Don't push DDL through `execute_sql`.
   Many migrations patch existing functions by text replacement of `pg_get_functiondef(...)`; they raise an
