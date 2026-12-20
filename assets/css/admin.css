@@ -1826,3 +1826,5 @@ input:focus,select:focus,textarea:focus{border-color:var(--ember)!important;box-
 .mg-hist li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 0;border-top:1px solid var(--line-soft);font-size:.86rem}
 .mg-hist small{color:var(--muted)}
 @media (max-width:760px){.mg-sides{grid-template-columns:1fr}.mg-swap{justify-self:center;transform:rotate(90deg)}.mg-f .btn{flex:1 1 100%}}
+.ad__ttl b{white-space:nowrap}
+.gfind{min-width:0}

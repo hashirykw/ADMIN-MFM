@@ -1,5 +1,5 @@
 /* =====================================================================
-   Sir Fazil Maniya · teacher portal (Sir = admin, assistants = TA)
+   Sir Mohammad Fazil Maniya · teacher portal (Sir = admin, assistants = TA)
    Every permission is enforced by the database (Row Level Security) and the
    admin-users edge function. This file only decides what to SHOW.
    ===================================================================== */
@@ -817,13 +817,13 @@
     const link = `https://mohammadfazilmaniya.com/?join=${encodeURIComponent(name.replace(/ \(branch not set\)$/, ""))}&code=${code}#register`;
     return `Assalam o Alaikum students of ${name},\n\n`
       + (fresh ? `Our campus has a NEW registration code. The old code no longer works.\n\n` : "")
-      + `Register for Sir Fazil Maniya's student portal (notes, recorded lectures, timed past papers and AI essay checking):\n\n`
+      + `Register for Sir Mohammad Fazil Maniya's student portal (notes, recorded lectures, timed past papers and paper checking):\n\n`
       + `1. Open this link: ${link}\n`
       + `2. Check the campus says "${name}"\n`
       + `3. Our campus code is *${code}* (the link fills it in)\n`
       + `4. Add your GR number, your parent's number and take the selfie\n\n`
       + `This code is only for ${name} students. Please don't share it outside our class.\n\n`
-      + `Sir Fazil Maniya's team`;
+      + `Sir Mohammad Fazil Maniya's team`;
   }
   function jcShare(name, code, fresh) {
     const msg = jcMessage(name, code, fresh);
@@ -875,8 +875,8 @@
       const campus = r.campus_id ? campusName(r.campus_id) : (r.campus_text || "Not given");
       const pill = { new: "pill--new", contacted: "pill--warn", enrolled: "pill--on", closed: "" }[r.status];
       const renew = r.purpose === "renew";
-      const greet = renew ? `Assalam o Alaikum ${r.name}, this is Sir Fazil Maniya's team. We've received your fee slip${r.renew_month ? " for " + r.renew_month : ""}. `
-        : `Assalam o Alaikum ${r.name}, this is Sir Fazil Maniya's team. Thank you for registering for Islamiyat classes${r.campus_id ? " at " + campus : ""}. `;
+      const greet = renew ? `Assalam o Alaikum ${r.name}, this is Sir Mohammad Fazil Maniya's team. We've received your fee slip${r.renew_month ? " for " + r.renew_month : ""}. `
+        : `Assalam o Alaikum ${r.name}, this is Sir Mohammad Fazil Maniya's team. Thank you for registering for Islamiyat classes${r.campus_id ? " at " + campus : ""}. `;
       const slipLife = r.slip_deleted_at ? `<span class="hint">Slip deleted automatically ${ago(r.slip_deleted_at)}, 24 hours after it was checked.</span>`
         : r.slip_path && r.slip_checked_at ? `<span class="hint">Slip checked · it's deleted automatically ${new Date(new Date(r.slip_checked_at).getTime() + 864e5) > new Date() ? "24 hours after checking" : "within the hour"}.</span>` : "";
       return `<div class="row" data-q="${r.id}">
@@ -946,7 +946,7 @@
       const b = modal(`Send ${r.name.split(" ")[0]}'s slip back`, `<p class="hint">The query closes. Tell the student on WhatsApp what to send instead.</p>
         <div class="fld"><label for="qbWhy">Reason</label><input id="qbWhy" maxlength="200" value="${esc(r.ai && r.ai.reason ? r.ai.reason : "Send this month's payment page, not the cover")}"></div>
         <div class="row__a" style="margin-top:12px"><button class="btn" type="button" id="qbGo">Send back</button><a class="mini mini--wa" target="_blank" rel="noopener" id="qbWa">${ICON.wa}WhatsApp the student</a></div>`);
-      const wa = () => waLink(r.phone, `Assalam o Alaikum ${r.name}, this is Sir Fazil Maniya's team. We couldn't accept your fee slip: ${b.querySelector("#qbWhy").value}. Please send it again from mohammadfazilmaniya.com.`);
+      const wa = () => waLink(r.phone, `Assalam o Alaikum ${r.name}, this is Sir Mohammad Fazil Maniya's team. We couldn't accept your fee slip: ${b.querySelector("#qbWhy").value}. Please send it again from mohammadfazilmaniya.com.`);
       b.querySelector("#qbWa").href = wa(); b.querySelector("#qbWhy").addEventListener("input", () => { b.querySelector("#qbWa").href = wa(); });
       b.querySelector("#qbGo").addEventListener("click", async () => {
         const { data } = await sb.rpc("query_ai_action", { p_id: r.id, p_action: "send_back", p_note: b.querySelector("#qbWhy").value });
@@ -1046,15 +1046,15 @@
     let msg;
     if (sibling) {
       const all = (kids && kids.length ? kids : [extra]).filter(Boolean), others = all.filter(k => k !== extra);
-      msg = `Assalam o Alaikum${pName}!\n\nWelcome back to Sir Fazil Maniya's O Level & IGCSE Islamiyat classes. ${extra || "Your child"} has now joined too${others.length ? `, alongside ${andList(others)}` : ""}.\n\n`
+      msg = `Assalam o Alaikum${pName}!\n\nWelcome back to Sir Mohammad Fazil Maniya's O Level & IGCSE Islamiyat classes. ${extra || "Your child"} has now joined too${others.length ? `, alongside ${andList(others)}` : ""}.\n\n`
         + `There's no new login to remember. ${extra || "Your child"} has been added to the parent access you already have:\n\nID: ${id}\nPassword: the same one you already use${others.length ? ` for ${andList(others)}` : ""}\n\n`
         + `Sign in here: ${where}\nAt the top, tap a child's name to switch between ${all.length > 1 ? andList(all) : "your children"}. Each child's marks, Sir's comments, attendance and class position are shown separately.\n\n`
         + `Forgot the password? Just reply here and we'll send you a new one.`;
     } else if (kind === "parent") {
-      msg = `Assalam o Alaikum${pName}!\n\nHere is your parent access for ${extra || "your child"} with Sir Fazil Maniya (O Level & IGCSE Islamiyat).\n\nID: ${id}\nPassword: ${pw}\n\nSign in here: ${where}\nYou'll see marks, Sir's comments, attendance and class position. If a brother or sister joins later, they're added to this same login.\n\nPlease keep it private.`;
+      msg = `Assalam o Alaikum${pName}!\n\nHere is your parent access for ${extra || "your child"} with Sir Mohammad Fazil Maniya (O Level & IGCSE Islamiyat).\n\nID: ${id}\nPassword: ${pw}\n\nSign in here: ${where}\nYou'll see marks, Sir's comments, attendance and class position. If a brother or sister joins later, they're added to this same login.\n\nPlease keep it private.`;
     } else msg = kind === "assistant"
-        ? `Assalam o Alaikum ${name}! Your assistant panel login for Sir Fazil Maniya:\n\nID: ${id}\nPassword: ${pw}\n\nSign in: ${where}\n\nPlease keep it private.`
-        : `Assalam o Alaikum ${name}! Your student portal login for Sir Fazil Maniya's Islamiyat classes:\n\nID: ${id}\nPassword: ${pw}\n\nSign in: ${where}\n\nNotes, recorded lectures, timed papers and AI checking are all inside. Please keep it private.`;
+        ? `Assalam o Alaikum ${name}! Your assistant panel login for Sir Mohammad Fazil Maniya:\n\nID: ${id}\nPassword: ${pw}\n\nSign in: ${where}\n\nPlease keep it private.`
+        : `Assalam o Alaikum ${name}! Your student portal login for Sir Mohammad Fazil Maniya's Islamiyat classes:\n\nID: ${id}\nPassword: ${pw}\n\nSign in: ${where}\n\nNotes, recorded lectures, timed papers and AI checking are all inside. Please keep it private.`;
     const note = sibling ? `${kids && kids.length > 1 ? `Now on this login: ${esc(andList(kids))}. ` : ""}Send the parent this message so they know where to find ${esc(extra || "the new child")}.`
       : mailed ? "Also emailed to " + esc(email) + "." : email ? "Email not sent (email sending isn't switched on yet). Send it on WhatsApp." : "Send it on WhatsApp. It's only shown once.";
     return `<div class="cred" data-msg="${esc(msg)}"><h4>${label}: ${esc(name)}</h4><p>${note}</p>
@@ -2107,7 +2107,7 @@
     if (e.target.closest("[data-sucancel]")) { if (!(await ask({ title: "Cancel " + r.name + "'s sign-up?", ok: "Cancel it", danger: true }))) return; return set("cancelled", "Cancelled"); }
     if (e.target.closest("[data-supass]")) {
       const first = String(r.name || "").split(" ")[0];
-      const txt = `Assalam o Alaikum ${first},\n\nYour pass for Sir Fazil Maniya's ${r.event} is confirmed. ✅\n\nPass no: MFM-${r.id}\nName: ${r.name}\nWhen: ${r.when || ""}${r.time ? "\nTime: " + r.time : ""}${r.join ? "\nJoin here: " + r.join : r.campus && r.campus !== "Online" ? "\nCampus: " + r.campus : ""}\n\nPlease keep this message. See you there, InshaAllah.`;
+      const txt = `Assalam o Alaikum ${first},\n\nYour pass for Sir Mohammad Fazil Maniya's ${r.event} is confirmed. ✅\n\nPass no: MFM-${r.id}\nName: ${r.name}\nWhen: ${r.when || ""}${r.time ? "\nTime: " + r.time : ""}${r.join ? "\nJoin here: " + r.join : r.campus && r.campus !== "Online" ? "\nCampus: " + r.campus : ""}\n\nPlease keep this message. See you there, InshaAllah.`;
       const ph = String(r.phone || "").replace(/\D/g, "").replace(/^0/, "92");
       window.open("https://wa.me/" + ph + "?text=" + encodeURIComponent(txt), "_blank", "noopener");
       if (await ask({ title: "Did the pass go to " + r.name + "?", text: "Mark it sent once you've pressed send in WhatsApp.", ok: "Yes, mark sent" })) set("pass_sent", "Pass marked sent");
