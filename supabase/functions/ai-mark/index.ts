@@ -104,11 +104,11 @@ const SYL: Record<string, string> = {
   "2058": "Cambridge O Level Islamiyat (2058)", "0493": "Cambridge IGCSE Islamiyat (0493, examined the same way as 2058)",
 };
 const MAX_HINT: Record<Task, string> = {
-  passage: "Question 1 is out of 8: part (a) 4 and part (b) 4 across the two passages or Hadiths.",
+  passage: "Question 1 is out of 8 for two passages or Hadiths: part (a) 4 and part (b) 4 across the two. If the student answered only one passage or Hadith, it is out of 4: (a) 2 + (b) 2.",
   part_a: "Part (a) of Questions 2-5 is out of 10.",
   part_b: "Part (b) of Questions 2-5 is out of 4.",
   full: "A whole question 2-5 is out of 14: part (a) 10 + part (b) 4.",
-  other: "Use the official mark allocation for this question. If unsure, say so in the summary.",
+  other: "Use the official mark allocation (below). Work out which question this is from its wording before choosing the total.",
 };
 
 // The marks come back as JSON in a fixed shape (structured outputs). Sonnet 5.5 doesn't allow
@@ -177,7 +177,7 @@ The most common way students lose part (b) marks: answering it with more history
 const Q1_SCHEME = `Question 1 is out of 8 for TWO passages (Paper 1) or TWO Hadiths (Paper 2): for each one, (a) 2 marks and (b) 2 marks.
   Paper 1 passages, Sir Fazil's rules. (a) Themes: identify the theme (Allah in Himself; Allah's relationship with the created world; Allah's Messengers), explain it using the translation of the passage with at least one Arabic word from it, and support it with a relevant reference from the Qur'an or Sunna. (b) Importance in a Muslim's life today: link the teachings to action with specific daily-life examples, using linking words such as inspires, encourages, affirms, teaches us to (Sir: don't use the word 'should'). About 100-120 words for each part of each passage.
   Paper 2 Hadiths, Sir Fazil's rules. (a) What Muslims believe: identify and define the topic of the Hadith, explain its teaching in the light of the Hadith, and give a relevant reference; mention the benefit. (b) How Muslims act on it: specific daily-life examples (an example from the Prophet, peace be upon him, or his Companions must be linked to today's world too), and the benefit of acting on it for the individual or the community. About 100-120 words for each part of each Hadith.
-  Mark (a) out of 4 and (b) out of 4 across the two passages or Hadiths. Paraphrasing the passage or Hadith is not a theme or a teaching. Part (b) needs today's Muslim life, not the passage's history.`;
+  Mark (a) out of 4 and (b) out of 4 across the two passages or Hadiths (only one answered: (a) out of 2 and (b) out of 2, total 4). Paraphrasing the passage or Hadith is not a theme or a teaching. Part (b) needs today's Muslim life, not the passage's history.`;
 // The wording can be tuned without a redeploy: private.settings keys guide_part_a, guide_part_b, guide_passage
 // and guide_general (extra guidance for every task) override the text here. They arrive with ai_config.
 let GUIDES: Record<string, string> = {};
@@ -203,6 +203,7 @@ Syllabus: ${SYL[syl] ?? "Cambridge O Level / IGCSE Islamiyat"}. Task: ${taskName
 
 Mark strictly and fairly against the Cambridge levels of response for Islamiyat. ${max ? `The student says this question carries ${max} marks: mark out of exactly ${max} and set max_marks to ${max}.` : MAX_HINT[task]}
 ${scheme(syl, task)}${otherScheme(syl, task)}
+- Official mark allocation for 2058 / 0493, use it whenever the student hasn't given the marks: Question 1 (themes or teachings of Qur'anic passages or Hadiths, and their importance today) is 4 marks for EACH passage or Hadith, (a) 2 + (b) 2, so 8 for the usual two. If the student answered only one passage or Hadith, mark out of 4. Questions 2-5: part (a) 10, part (b) 4, a whole question 14. Never mark a passage or Hadith answer out of 10 or 14, and never tell the student the allocation "isn't shown" when the question type tells you the marks.
 - If you split the marks, content_marks + language_marks must equal marks. Read the whole answer first. For each part, choose the level whose description fits best overall, then pick the mark inside that level: the top mark only if it fits that level fully, the bottom if it only just reaches it.
 - Be strict like a real examiner: give the top of a level only when nothing in your 'fix' points pulls it down, and never full marks for a part you criticise.
 - Mark Islamic content with care. Check every name, date, place and event against the sound, widely accepted accounts taught for this syllabus. Where accounts genuinely differ (e.g. a date or a number given differently by reliable sources), accept any of them. Never mark down a respectful, accurate answer for following a different accepted school of thought.
