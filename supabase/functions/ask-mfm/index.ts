@@ -103,7 +103,7 @@ async function seedSubmit() {
   const have = new Set((done ?? []).map((d: any) => d.chunk_id));
   const todo = (chunks ?? []).filter((c: any) => !have.has(c.id));
   if (!todo.length) return out({ ok: true, sent: 0 });
-  const requests = todo.map((c: any) => ({ custom_id: "c" + c.id, params: { model: HAIKU, max_tokens: 4000, system: SEED_SYS,
+  const requests = todo.map((c: any) => ({ custom_id: "c" + c.id, params: { model: HAIKU, max_tokens: 9000, system: SEED_SYS,
     output_config: { format: { type: "json_schema", schema: SEED_SCHEMA } },
     messages: [{ role: "user", content: `SECTION OF SIR'S NOTES\n\n### ${c.title}\n${String(c.body).slice(0, 12000)}` }] } }));
   const r = await fetch(BATCH_API, { method: "POST", headers: HEAD(KEY()), body: JSON.stringify({ requests }), signal: AbortSignal.timeout(60_000) });
@@ -125,12 +125,12 @@ async function seedCollect() {
     const lines = (await rr.text()).split("\n").filter((l) => l.trim());
     const { data: chunks } = await db.from("note_chunks").select("id, section, title");
     const byId = new Map((chunks ?? []).map((c: any) => [c.id, c]));
-    let added = 0, failed = 0, rows: any[] = [];
+    let added = 0, failed = 0, rows: any[] = []; const why: string[] = [];
     for (const line of lines) {
       if (Date.now() - t0 > 120_000) break;
       let it: any; try { it = JSON.parse(line); } catch { continue; }
-      if (it.result?.type !== "succeeded") { failed++; continue; }
-      let o: any; try { o = JSON.parse(text(it.result.message)); } catch { failed++; continue; }
+      if (it.result?.type !== "succeeded") { failed++; if (why.length < 5) why.push(String(it.result?.type) + " " + JSON.stringify(it.result?.error ?? "").slice(0, 160)); continue; }
+      let o: any; try { o = JSON.parse(text(it.result.message)); } catch { failed++; if (why.length < 5) why.push("parse stop=" + it.result.message?.stop_reason + " " + text(it.result.message).slice(-60)); continue; }
       const c: any = byId.get(Number(String(it.custom_id).slice(1)));
       if (!c) continue;
       const topic = String(c.title).split(" · ").slice(0, 3).join(" · ").replace(/\s*\(part \d+ of \d+\)/, "");
@@ -139,7 +139,7 @@ async function seedCollect() {
     }
     if (rows.length) { const { data: n } = await db.rpc("bot_add", { p: rows }); added += Number(n ?? 0); }
     await db.from("bot_batches").update({ state: "done", added, failed }).eq("id", b.id);
-    res.push({ id: b.id, status: "ended", lines: lines.length, added, failed });
+    res.push({ id: b.id, status: "ended", lines: lines.length, added, failed, why });
   }
   return out({ ok: true, batches: res });
 }
