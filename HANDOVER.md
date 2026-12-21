@@ -47,7 +47,7 @@ The client is **Sir Mohammad Fazil Maniya** (O Level Islamiyat 2058 / IGCSE 0493
 
 ## What is live now (applied 15–16 Dec 2026)
 
-Migrations **0091–0098** are applied. Edge functions deployed: `fee-slip` v3, `slip-check` v3, `push` v1 (new),
+Migrations **0091–0098** are applied. Edge functions deployed: `fee-slip` v3, `slip-check` v4 (21 Dec), `push` v1 (new),
 `ai-mark` v2. VAPID push keys were created (`push {"init":true}` returned ready). The Gmail sender is connected
 (`gmail_hook_url` + `gmail_hook_secret` in `private.settings`; a test email went out "via gmail").
 
@@ -143,4 +143,4 @@ Migrations **0091–0098** are applied. Edge functions deployed: `fee-slip` v3, 
 - **0114** (applied): `notes_key(title)` and `notes_topic(section, key)` (public, read-only) for the website's topic pages `/notes/<topic>` (MFM repo `api/topic.js`): the topic's exam question and up to 18 proper-English questions and answers, an even share from each part of the topic. All 200 topics have answers; 177 have 8 or more.
 - To do: the ai-mark function file has the 0112 mark-allocation wording but was not redeployed.
 - **0115** (21 Dec): every registration slip that came with a selfie failed in the batch ("invalid base64 data": `query_selfie_b64` returned Postgres' 76-character base64 lines). They went back to waiting and were resent every 15 minutes, so no login and no email. Fixed in SQL; queries 30 and 31 were then judged, enrolled and emailed. `slip-diag` (temporary function, needs the `x-ai-secret` header) shows a batch's per-item errors: `{"id":"msgbatch_…"}`.
-- To do: `slip-check` still puts an errored batch item back to waiting without saying why. Record `it.result.error` on the query and mark it doubtful after 3 tries, so a TA sees it.
+- **slip-check v4** (21 Dec): an errored batch item now records why (`queries.ai.batch_error`, function log "slip batch item") and after 3 failed tries becomes **doubtful** with the reason, so a TA sees it instead of it looping. The files are now `slip-check/index.ts` (requests), `core.ts` (the checking), `env.ts` (key and webhook secret), `cors.ts`, and `_shared/logins.ts` = `logins_base.ts` (settings, mail sending) + `logins_rest.ts` (emails, createStudent). These are the deployed copies (comments were stripped earlier to fit). Deploying any function that uses `_shared/logins.ts` must include all three logins files.

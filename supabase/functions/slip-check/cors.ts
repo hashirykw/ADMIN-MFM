@@ -1,4 +1,3 @@
-// Only the website may send slips from a browser.
 const ALLOWED = new Set(["https://mohammadfazilmaniya.com", "https://www.mohammadfazilmaniya.com", "http://localhost:8099", "http://localhost:8098"]);
 export function cors(req: Request): Record<string, string> {
   const origin = req.headers.get("origin") ?? "";
