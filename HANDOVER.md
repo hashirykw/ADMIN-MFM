@@ -30,7 +30,7 @@ The client is **Sir Mohammad Fazil Maniya** (O Level Islamiyat 2058 / IGCSE 0493
 
 ## How to apply changes
 
-- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0111**) and apply it with the Supabase MCP
+- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0115**) and apply it with the Supabase MCP
   `apply_migration` tool (it can ask for a confirmation that only shows in the Claude **desktop** app; if it times out,
   ask Sharjeel to open the chat on his computer). Don't push DDL through `execute_sql`.
   Many migrations patch existing functions by text replacement of `pg_get_functiondef(...)`; they raise an
@@ -136,3 +136,9 @@ Migrations **0091–0098** are applied. Edge functions deployed: `fee-slip` v3, 
 - **0106 merges** (applied 19 Dec, fixed a bracket before applying): `students.extra_campus_ids`; assistants of an extra campus see the student (`can_see_student`, `students_ta_upd`). `merge_suggestions()` pairs active students with the same phone, or same name + GR; staff decide with `student_merge(keep, drop)` / `student_merge_decline(a, b)`; Sir undoes with `student_merge_undo(id)`; `merge_history()`. Merge moves rows from 21 tables (duplicates on the same day/lecture keep the kept portal's row), adds limits, links campuses, pauses the second login. Tested in a rolled-back transaction: suggested by phone, attendance moved (1) and deduplicated (1), limit 20+20=40, second try refused, undo restores limit 20 and the second login.
 - **0108**: MFM-00 is Sir's test portal (demo + board_hidden; left out of the campus overview counts). Its parent login is **P-0** (created 19 Dec with a random password nobody knows); P-1 keeps only MFM-1. Set P-0's password from the admin top search: type `P-0` → New password.
 - **0109** `parent_children_of(parent)`: the top search opens a parent login by its ID (P-12) with its children and a New password button (admin-users `reset_password` already handles parents).
+
+## 21 Dec 2026: Sir Fazil's Assistant answers from the notes; topic pages
+- **0113** (applied): question bank for the site's assistant. `bot_qa` (question, answer, topic, chunk_id, source seed/live, hits, hidden), `bot_calls` (rate limit log), `bot_vocab` (words of the notes) + `bot_alias` (common spellings: badar→badr, namaz→prayer, hadees→hadith), `bot_batches`. `bot_fix` corrects spelling, `bot_find` matches a question to the bank (trigram), `bot_notes` finds note sections, `bot_add` / `bot_hit`. Extensions pg_trgm + fuzzystrmatch.
+- **ask-mfm** edge function (verify_jwt off): bank match (similarity ≥ 0.6) → else answers only from Sir's notes (Haiku, structured output) and saves the answer to the bank; 30 questions per IP per hour, 2,500 a day. `{"mode":"seed"|"collect","token":<private.settings bot_seed_token>}` seeds the bank from every note section with the Batches API. Seeded 21 Dec: all 283 sections, **3,486 questions** (English, typo and Roman Urdu variants). Hide a bad answer with `update bot_qa set hidden = true where id = …`.
+- **0114** (applied): `notes_key(title)` and `notes_topic(section, key)` (public, read-only) for the website's topic pages `/notes/<topic>` (MFM repo `api/topic.js`): the topic's exam question and up to 18 proper-English questions and answers, an even share from each part of the topic. All 200 topics have answers; 177 have 8 or more.
+- To do: the ai-mark function file has the 0112 mark-allocation wording but was not redeployed.
