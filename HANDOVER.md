@@ -30,7 +30,7 @@ The client is **Sir Mohammad Fazil Maniya** (O Level Islamiyat 2058 / IGCSE 0493
 
 ## How to apply changes
 
-- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0115**) and apply it with the Supabase MCP
+- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0116**) and apply it with the Supabase MCP
   `apply_migration` tool (it can ask for a confirmation that only shows in the Claude **desktop** app; if it times out,
   ask Sharjeel to open the chat on his computer). Don't push DDL through `execute_sql`.
   Many migrations patch existing functions by text replacement of `pg_get_functiondef(...)`; they raise an
@@ -142,3 +142,5 @@ Migrations **0091–0098** are applied. Edge functions deployed: `fee-slip` v3, 
 - **ask-mfm** edge function (verify_jwt off): bank match (similarity ≥ 0.6) → else answers only from Sir's notes (Haiku, structured output) and saves the answer to the bank; 30 questions per IP per hour, 2,500 a day. `{"mode":"seed"|"collect","token":<private.settings bot_seed_token>}` seeds the bank from every note section with the Batches API. Seeded 21 Dec: all 283 sections, **3,486 questions** (English, typo and Roman Urdu variants). Hide a bad answer with `update bot_qa set hidden = true where id = …`.
 - **0114** (applied): `notes_key(title)` and `notes_topic(section, key)` (public, read-only) for the website's topic pages `/notes/<topic>` (MFM repo `api/topic.js`): the topic's exam question and up to 18 proper-English questions and answers, an even share from each part of the topic. All 200 topics have answers; 177 have 8 or more.
 - To do: the ai-mark function file has the 0112 mark-allocation wording but was not redeployed.
+- **0115** (21 Dec): every registration slip that came with a selfie failed in the batch ("invalid base64 data": `query_selfie_b64` returned Postgres' 76-character base64 lines). They went back to waiting and were resent every 15 minutes, so no login and no email. Fixed in SQL; queries 30 and 31 were then judged, enrolled and emailed. `slip-diag` (temporary function, needs the `x-ai-secret` header) shows a batch's per-item errors: `{"id":"msgbatch_…"}`.
+- To do: `slip-check` still puts an errored batch item back to waiting without saying why. Record `it.result.error` on the query and mark it doubtful after 3 tries, so a TA sees it.
