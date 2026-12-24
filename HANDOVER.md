@@ -30,7 +30,7 @@ The client is **Sir Mohammad Fazil Maniya** (O Level Islamiyat 2058 / IGCSE 0493
 
 ## How to apply changes
 
-- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0120**) and apply it with the Supabase MCP
+- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0121**) and apply it with the Supabase MCP
   `apply_migration` tool (it can ask for a confirmation that only shows in the Claude **desktop** app; if it times out,
   ask Sharjeel to open the chat on his computer). Don't push DDL through `execute_sql`.
   Many migrations patch existing functions by text replacement of `pg_get_functiondef(...)`; they raise an
@@ -151,3 +151,5 @@ Migrations **0091–0098** are applied. Edge functions deployed: `fee-slip` v3, 
 - **0117** (applied): "Online, directly with Sir Fazil" (kind `direct`) has a campus code like the others, needs it to register, and is open for registration. See or change the code in Campuses → Join codes.
 - **0118** (applied): `lecture_views.seen/pct/pos`, `lecture_progress()` and `pct` in `my_lessons()`. The portal also keeps a copy on the student's device.
 - **0119** (applied): `campus_code_check(p_campus, p_code)` for the registration form's Campus step: right or wrong only, 25 wrong tries an hour per connection.
+
+- **0120** (applied): the selfie is optional in `submit_query`, `renewal_query` and `fee_slip_send`. Without one `has_selfie` is false and the panel shows "no selfie (skipped)"; the slip check approves as usual. Ask for one with "Ask new selfie".

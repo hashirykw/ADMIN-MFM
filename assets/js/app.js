@@ -821,7 +821,7 @@
       + `1. Open this link: ${link}\n`
       + `2. Check the campus says "${name}"\n`
       + `3. Our campus code is *${code}* (the link fills it in)\n`
-      + `4. Add your GR number, your parent's number and take the selfie\n\n`
+      + `4. Add your GR number, your parent's number and this month's fee slip (the selfie can be skipped)\n\n`
       + `This code is only for ${name} students. Please don't share it outside our class.\n\n`
       + `Sir Mohammad Fazil Maniya's team`;
   }
@@ -863,7 +863,7 @@
       if (a.amount_rs) bits.push("Rs " + Number(a.amount_rs).toLocaleString("en-PK"));
       if (a.issuer) bits.push(esc(a.issuer)); if (a.paid_on) bits.push(new Date(a.paid_on).toLocaleDateString("en-GB", { day: "numeric", month: "short" }));
       if (a.ref) bits.push("ref " + esc(String(a.ref).slice(0, 14)));
-      if (a.selfie === "bad") bits.push("selfie unclear");
+      if (a.selfie === "bad") bits.push("selfie unclear"); else if (r.has_selfie === false && r.kind !== "course" && r.kind !== "book") bits.push("no selfie (skipped)");
     }
     const why = r.ai_state === "ok" ? bits.join(" · ") : esc(a.reason || "");
     return `<span class="q-ai q-ai--${r.ai_state === "ok" ? "ok" : r.ai_state === "off" ? "off" : "bad"}"><b>AI: ${AI_LABEL[r.ai_state] || esc(r.ai_state)}</b>${why ? " · " + why : ""}${a.wrong ? " · <i>marked wrong</i>" : ""}</span>` + mail;
