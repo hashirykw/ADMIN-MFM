@@ -346,10 +346,10 @@
     <section class="pane" data-pane="queries">
       <div class="card">
         <div class="card__h"><h3>Queries from the website</h3><span class="sp"><button class="mini" id="csvQueries" type="button">Export CSV</button></span></div>
-        <p class="card__s" id="qIntro">Every registration form lands here. A campus's form goes to that campus's assistant, who checks the student is on their roster before making a login. "Online, directly with Sir" forms go to that campus's assistant and Sir; crash course forms go to the assistant with the fewest open queries.</p>
+        <p class="card__s" id="qIntro">Every registration form lands here. A campus's form goes to that campus's assistant, who presses <b>Create login</b> once the student is on their roster and the fee is right. The login is emailed to the student, and to the parent when we have their email. "Online, directly with Sir" forms go to that campus's assistant and Sir; crash course forms go to the assistant with the fewest open queries.</p>
         <div class="qtype" id="qType" role="group" aria-label="Show queries from"></div>
         <div class="filters">
-          <select id="qStatus"><option value="open">Open</option><option value="verify">To check against my roster</option><option value="renew">Renewals to approve</option><option value="ai_ta">AI: needs a TA</option><option value="ai_wait">Waiting for the AI</option><option value="ai_ok">Approved by AI</option><option value="mail_failed">Email failed</option><option value="lead">New-student leads</option><option value="new">New</option><option value="contacted">Contacted</option><option value="enrolled">Enrolled</option><option value="closed">Closed</option><option value="all">All</option></select>
+          <select id="qStatus"><option value="open">Open</option><option value="verify">To check against my roster</option><option value="renew">Renewals to approve</option><option value="ai_ta">AI: needs a TA</option><option value="ai_wait">Waiting for the AI</option><option value="ai_ok">Approved by AI</option><option value="parent_wa">Parent login to send</option><option value="mail_failed">Email failed</option><option value="lead">New-student leads</option><option value="new">New</option><option value="contacted">Contacted</option><option value="enrolled">Enrolled</option><option value="closed">Closed</option><option value="all">All</option></select>
           <select id="qCampus"><option value="">All campuses</option></select>
           <select id="qOwner" data-admin><option value="">Every assistant</option></select>
         </div>
@@ -379,7 +379,7 @@
       </div>
       <div class="card" data-tab="add">
         <div class="card__h"><h3>Add a student</h3></div>
-        <p class="card__s">ID and password are made for you, and a parent login too (one per parent number, shared by brothers and sisters). Send them with one tap on WhatsApp; they're also emailed if you add an email.</p>
+        <p class="card__s">ID and password are made for you, and a parent login too (one per parent number, shared by brothers and sisters). They're emailed by themselves when you add an email; WhatsApp is one button on each login.</p>
         <form id="fStu" novalidate>
           <input type="hidden" id="sQuery">
           <div class="grid2">

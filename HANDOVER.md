@@ -153,3 +153,10 @@ Migrations **0091–0098** are applied. Edge functions deployed: `fee-slip` v3, 
 - **0119** (applied): `campus_code_check(p_campus, p_code)` for the registration form's Campus step: right or wrong only, 25 wrong tries an hour per connection.
 
 - **0120** (applied): the selfie is optional in `submit_query`, `renewal_query` and `fee_slip_send`. Without one `has_selfie` is false and the panel shows "no selfie (skipped)"; the slip check approves as usual. Ask for one with "Ask new selfie".
+
+### 24 Dec: logins are emailed first, TAs create them in one step (migration 0121, applied; admin-users v3, slip-check v5)
+- **Create login** now shows to a TA on a pending registration of their own campus. It opens one form; pressing it records "on my roster" in the TA's name (`query_verify`) and makes the login. No TA had ever made one before: the button was hidden until "On my roster" was pressed.
+- `createStudent` only queues the emails (student, and parent when there is an email); the panel then calls admin-users `send_mail`. Anything left goes with the 15-minute job. `mail_claim` stops two senders sending the same email.
+- Email levels (`mail_level()`, settings `mail_parent_min` 35 and `mail_manual_min` 15, out of `mail_day_cap` 90): 1 = student + parent emailed; 2 = student only, parent on WhatsApp; 3 = only logins the AI makes are emailed.
+- `queries.parent_mail`: queued / sent / whatsapp (still to send) / done. Queries filter "Parent login to send"; admin-users `login_card` opens a saved login to send again.
+- An existing parent login is only emailed to the address already on that login, never to one typed on a new form.

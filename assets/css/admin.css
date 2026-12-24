@@ -1828,3 +1828,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--ember)!important;box-
 @media (max-width:760px){.mg-sides{grid-template-columns:1fr}.mg-swap{justify-self:center;transform:rotate(90deg)}.mg-f .btn{flex:1 1 100%}}
 .ad__ttl b{white-space:nowrap}
 .gfind{min-width:0}
+/* login cards: readable buttons on the dark card; Create login first and filled on a registration */
+.cred .cred__btns .mini{background:rgba(255,255,255,.08);color:#F4F3EE;border-color:rgba(255,255,255,.32)}
+.cred .cred__btns .mini:hover{background:rgba(255,255,255,.16)}
+.cred .cred__btns .mini--wa{color:#6BF0A3;border-color:rgba(75,227,138,.55)}
+.row__a [data-qmake],.row__a [data-qlogin="parent"]{order:-1;background:#195739;color:#fff;border-color:#195739}
+.row__a [data-qmake]:hover,.row__a [data-qlogin="parent"]:hover{background:#12432B;color:#fff}

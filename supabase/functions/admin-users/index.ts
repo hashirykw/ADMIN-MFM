@@ -13,7 +13,7 @@
 // =====================================================================================
 import { cors, json } from "./cors.ts";
 
-import { admin, clean, phoneOf, emailOf, esc, password, makeAuthUser, sendMail, welcomeMail, createStudent, queueMail, flushMail, LOGIN_DOMAIN, SITE } from "../_shared/logins.ts";
+import { admin, clean, phoneOf, emailOf, esc, password, makeAuthUser, sendMail, welcomeMail, createStudent, queueMail, flushMail, mailLevel, LOGIN_DOMAIN, SITE } from "../_shared/logins.ts";
 
 // Sir's own student account, MFM-00 "Sir Fazil Maniya" (0082). Made the first time anyone opens it.
 // students.demo keeps it out of rosters, counts and rankings; it never goes fee due and has no device limit.
@@ -89,6 +89,40 @@ Deno.serve(async (req) => {
         return json(req, r);
       }
 
+      // ------------------------------------------------------------------ send the waiting login emails of these people now
+      case "send_mail": {
+        const ids: string[] = [];
+        for (const x of (Array.isArray(body.user_ids) ? body.user_ids : []).slice(0, 4)) if (typeof x === "string" && await mayManage(c, x)) ids.push(x);
+        if (!ids.length) return json(req, { ok: false, reason: "not_allowed" }, 403);
+        await flushMail(4, ids);
+        const { data: m } = await admin.from("mail_out").select("user_id, state").in("user_id", ids).order("id");
+        return json(req, { ok: true, state: Object.fromEntries((m ?? []).map((x) => [x.user_id, x.state])) });
+      }
+
+      // ------------------------------------------------------------------ the login of an enrolled student or their parent, to send again
+      case "login_card": {
+        const { data: q } = await admin.from("queries").select("id, student_id").eq("id", Number(body.query_id)).maybeSingle();
+        if (!q?.student_id || !(await mayManage(c, q.student_id))) return json(req, { ok: false, reason: "not_allowed" }, 403);
+        const parent = body.who === "parent";
+        let uid: string | null = q.student_id;
+        if (parent) uid = (await admin.from("parent_links").select("parent_id").eq("student_id", q.student_id).limit(1).maybeSingle()).data?.parent_id ?? null;
+        if (!uid) return json(req, { ok: false, reason: "no_parent" }, 404);
+        const { data: p } = await admin.from("profiles").select("login_id, full_name, phone, email, role").eq("id", uid).single();
+        const { data: pw } = await admin.rpc("login_copy_get", { p_user: uid });
+        if (!p || !["student", "parent"].includes(p.role)) return json(req, { ok: false, reason: "not_allowed" }, 403);
+        if (!pw) return json(req, { ok: false, reason: "no_copy" }, 404);
+        let sent: string | null = null;
+        if (body.email === true) {
+          if (!p.email) return json(req, { ok: false, reason: "no_email" }, 400);
+          await queueMail(uid, q.id, p.email, "welcome");
+          await flushMail(1, [uid]);
+          sent = (await admin.from("mail_out").select("state").eq("user_id", uid).order("id", { ascending: false }).limit(1).maybeSingle()).data?.state ?? null;
+        }
+        const { data: s } = await admin.from("profiles").select("full_name").eq("id", q.student_id).single();
+        await log(c, sent ? "login.emailed" : "login.opened", "profile", uid, { login_id: p.login_id, query: q.id });
+        return json(req, { ok: true, id: uid, login_id: p.login_id, password: String(pw), name: p.full_name, phone: p.phone, email: p.email, child: s?.full_name ?? null, sent });
+      }
+
       // ------------------------------------------------------------------ open the student portal as MFM-00 (Sir, manager, every TA)
       // A one-time sign-in link: the portal page trades it for a session, no password involved.
       case "open_portal": {
@@ -130,10 +164,13 @@ Deno.serve(async (req) => {
         await admin.auth.admin.signOut(uid).catch(() => {});
         await admin.rpc("login_copy_set", { p_user: uid, p_pw: pw });
         let mailed = false;
-        if (p.email && p.role === "student") { await queueMail(uid, null, p.email, "reset"); mailed = (await flushMail(1)) > 0; }
+        if (p.email && p.role !== "assistant") {
+          const level = await mailLevel();
+          if (level < (p.role === "parent" ? 2 : 3)) { await queueMail(uid, null, p.email, "reset"); mailed = (await flushMail(1, [uid])) > 0; }
+        }
         else mailed = await sendMail(p.email, "Your new password · Sir Fazil Maniya", welcomeMail(p.full_name, p.role as "student", p.login_id, pw, "", true));
         await log(c, "password.reset", "profile", uid, { login_id: p.login_id });
-        return json(req, { ok: true, login_id: p.login_id, password: pw, name: p.full_name, phone: p.phone, role: p.role, mailed });
+        return json(req, { ok: true, login_id: p.login_id, password: pw, name: p.full_name, phone: p.phone, email: p.email, role: p.role, mailed });
       }
 
       // ------------------------------------------------------------------ pause / ban / reactivate (Sir only)

@@ -80,8 +80,8 @@
   addEventListener("keydown", e => { if (e.key === "Escape") { if (!mdlLocked()) closeModal(); $("#ntf").classList.remove("on"); } });
   const REASON = { name: "Check the name.", phone: "Check the phone number (at least 10 digits).", campus_not_yours: "You can only add students to your own campuses.",
     not_allowed: "You don't have permission for that.", parent_phone: "Add the parent's phone number.", same_phone: "The parent's number must be different from the student's.",
-    not_verified: "Confirm this student is on your roster first (Queries, \"On my roster\").", rejected: "This registration was rejected, so no login can be made from it.",
-    campus_mismatch: "This registration is for another campus. Move it there, or pick the campus it was sent to.", query_gone: "That registration no longer exists.", name_phone: "Name and WhatsApp number are needed.", server: "Something went wrong on the server. Try again." };
+    not_verified: "Create this login from its registration in Queries.", rejected: "This registration was rejected, so no login can be made from it.",
+    already_made: "This student already has a login. Refresh the list.", campus_mismatch: "This registration is for another campus. Move it there, or pick the campus it was sent to.", query_gone: "That registration no longer exists.", name_phone: "Name and WhatsApp number are needed.", server: "Something went wrong on the server. Try again." };
 
   async function fn(name, body) {
     const { data, error } = await sb.functions.invoke(name, { body });
@@ -792,6 +792,7 @@
     else if (st === "ai_wait") q = q.in("ai_state", ["waiting", "sent"]);
     else if (st === "ai_ok") q = q.eq("auto_approved", true);
     else if (st === "mail_failed") q = q.eq("mail_state", "failed");
+    else if (st === "parent_wa") q = q.eq("parent_mail", "whatsapp").eq("status", "enrolled");
     else if (st === "lead") q = q.eq("kind", "lead").in("status", OPEN);
     else if (st === "open") q = q.in("status", ["new", "contacted"]); else if (st === "verify") q = q.eq("verify_state", "pending").in("status", ["new", "contacted"]); else if (st === "renew") q = q.eq("purpose", "renew").in("status", ["new", "contacted"]); else if (st !== "all") q = q.eq("status", st);
     if ($("#qCampus").value) q = q.eq("campus_id", $("#qCampus").value);
@@ -854,8 +855,10 @@
   const AI_TA_STATES = ["doubtful", "not_slip", "unpaid", "dup", "campus", "old", "failed", "off"];
   const AI_LABEL = { ok: "correct", doubtful: "doubtful", not_slip: "not a payment", unpaid: "unpaid balance", dup: "used before", campus: "other campus", old: "too old", failed: "couldn't open the slip", off: "AI off, check by eye" };
   function aiLine(r) {
-    const mail = r.mail_state === "failed" ? `<span class="q-dup">Email failed${r.mail_note ? ": " + esc(r.mail_note) : ""}. Fix the address or send the login on WhatsApp.</span>`
-      : r.mail_state === "queued" ? `<span class="hint">Login email waiting to go (today's limit reached; it goes in the morning).</span>` : r.mail_state === "sent" ? `<span class="hint">Login emailed ✓</span>` : "";
+    const stu = r.mail_state === "failed" ? `<span class="q-dup">Email failed${r.mail_note ? ": " + esc(r.mail_note) : ""}. Fix the address or send the login on WhatsApp.</span>`
+      : r.mail_state === "queued" ? `<span class="hint">Login email waiting to go. It sends by itself.</span>` : r.mail_state === "sent" ? `<span class="hint">Login emailed ✓</span>` : "";
+    const par = { queued: "Parent email waiting to go.", sent: "Parent emailed ✓", whatsapp: "Parent login not sent yet.", done: "Parent login sent on WhatsApp ✓" }[r.parent_mail];
+    const mail = stu + (par ? `<span class="${r.parent_mail === "whatsapp" ? "q-dup" : "hint"}">${par}</span>` : "");
     if (!r.ai_state) return mail;
     if (r.ai_state === "waiting" || r.ai_state === "sent") return `<span class="q-ai q-ai--wait">AI: checking the slip in the next batch…</span>` + mail;
     const a = r.ai || {}, bits = [];
@@ -891,7 +894,7 @@
           ${r.verify_state === "rejected" && r.verify_note ? `<span class="hint">Not on the roster: ${esc(r.verify_note)}</span>` : ""}</div>
         <div class="row__a">
           ${r.has_selfie ? `<button class="mini" data-qself>Selfie</button>` : ""}
-          ${r.verify_state === "pending" && r.status !== "closed" ? `<button class="mini mini--ok" data-qv="confirm" title="This student is in one of my batches">On my roster</button><button class="mini" data-qmove>Wrong campus</button><button class="mini mini--bad" data-qv="reject">Not mine</button>` : ""}
+          ${r.verify_state === "pending" && r.status !== "closed" ? `<button class="mini" data-qmove>Wrong campus</button><button class="mini mini--bad" data-qv="reject">Not mine</button>` : ""}
           ${AI_TA_STATES.includes(r.ai_state) && (r.status === "new" || r.status === "contacted") ? `<button class="mini mini--bad" data-qback title="Tell the student to send this month's payment again">Send back</button>` : ""}
           ${r.auto_approved && !(r.ai && r.ai.wrong) ? `<button class="mini" data-qwrong title="Counts in Sir's AI record">AI was wrong</button>` : ""}
           ${r.mail_state === "failed" ? `<button class="mini" data-qremail>Resend email</button>` : ""}
@@ -900,7 +903,8 @@
           <a class="mini mini--wa" href="${waLink(r.phone, greet)}" target="_blank" rel="noopener">${ICON.wa}WhatsApp</a>
           <a class="mini" href="tel:${esc(digits(r.phone))}">${ICON.phone}Call</a>
           ${r.status === "new" ? `<button class="mini" data-qs="contacted">Contacted</button>` : ""}
-          ${renew ? (r.status !== "enrolled" ? `<button class="mini mini--ok" data-qrenew>Approve renewal</button>` : "") : r.purpose === "branch" || r.verify_state === "rejected" || (r.verify_state === "pending" && !isAdmin()) ? "" : r.status !== "enrolled" ? `<button class="mini mini--ok" data-qmake>Create logins</button>` : ""}
+          ${renew ? (r.status !== "enrolled" ? `<button class="mini mini--ok" data-qrenew>Approve renewal</button>` : "") : r.purpose === "branch" || r.verify_state === "rejected" || r.student_id || r.status === "closed" || (r.verify_state === "pending" && !MYCAMPUS.includes(r.campus_id)) ? "" : r.status !== "enrolled" ? `<button class="mini mini--ok" data-qmake>Create login</button>` : ""}
+          ${r.student_id && !renew && r.parent_mail === "whatsapp" ? `<button class="mini mini--ok" data-qlogin="parent">Send parent login</button>` : ""}${r.student_id && !renew && (r.mail_state === "failed" || r.mail_state === "none") ? `<button class="mini" data-qlogin="student">Student login</button>` : ""}
           ${r.status !== "closed" && r.status !== "enrolled" ? `<button class="mini" data-qs="closed">Close</button>` : `<button class="mini" data-qs="new">Reopen</button>`}
           ${isAdmin() ? `<button class="mini" data-qassign>Reassign</button><button class="mini mini--bad" data-qdel>Delete</button>` : ""}
         </div></div>`;
@@ -1016,15 +1020,8 @@
       row.classList.add("row--gone"); setTimeout(() => { QROWS = QROWS.filter(x => x.id !== r.id); renderQueries(); }, 260);
       toast("Query deleted"); loadStats(); return;
     }
-    if (e.target.closest("[data-qmake]")) {
-      go("students");
-      $("#sQuery").value = r.id; $("#sName").value = r.name; $("#sPhone").value = r.phone; $("#sEmail").value = r.email || ""; $("#pPhone").value = r.parent_phone || ""; $("#sSchool").value = r.school || ""; $("#sGr").value = r.gr_no || ""; $("#sGr").dataset.kind = r.gr_kind || "";
-      const m = String(r.syllabus || "").match(/2058|0493/); if (m) $("#sSyl").value = m[0];
-      if (r.exam_session) $("#sSession").value = r.exam_session;
-      if (r.campus_id && MYCAMPUS.includes(r.campus_id)) $("#sCampus").value = r.campus_id;
-      showTabOf($("#fStu")); $("#fStu").scrollIntoView({ behavior: "smooth", block: "start" }); $("#sName").focus();
-      toast("Details filled in from the query. Check them and create the logins."); return;
-    }
+    if (e.target.closest("[data-qmake]")) return openMake(r);
+    const ql = e.target.closest("[data-qlogin]"); if (ql) return openLogin(r, ql.dataset.qlogin);
     if (e.target.closest("[data-qassign]")) {
       const { data: tas } = await sb.from("profiles").select("id, full_name, login_id").eq("role", "assistant").eq("status", "active").order("full_name");
       const b = modal("Reassign " + r.name, `<div class="fld"><label for="raTo">Give this query to</label><select id="raTo">${(tas || []).map(t => `<option value="${t.id}"${t.id === r.assigned_to ? " selected" : ""}>${esc(t.full_name)} · ${esc(t.login_id)}</option>`).join("")}</select></div><button class="btn btn--wide" id="raGo">Reassign</button>`);
@@ -1038,7 +1035,7 @@
   /* ================================================================= STUDENTS */
   const andList = a => a.length < 2 ? (a[0] || "") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
   /* kids: for a parent who already had a login, every child on it (oldest first) so the message names them all */
-  function credCard(kind, name, id, pw, phone, email, mailed, extra, kids) {
+  function credCard(kind, name, id, pw, phone, email, mailed, extra, kids, opt) {
     const where = kind === "assistant" ? C.ADMIN_URL : kind === "parent" ? C.SITE + "/parent" : C.SITE + "/portal";
     const label = { student: "Student portal", parent: "Parent access", assistant: "Assistant panel" }[kind];
     const sibling = kind === "parent" && !pw;
@@ -1055,21 +1052,102 @@
     } else msg = kind === "assistant"
         ? `Assalam o Alaikum ${name}! Your assistant panel login for Sir Mohammad Fazil Maniya:\n\nID: ${id}\nPassword: ${pw}\n\nSign in: ${where}\n\nPlease keep it private.`
         : `Assalam o Alaikum ${name}! Your student portal login for Sir Mohammad Fazil Maniya's Islamiyat classes:\n\nID: ${id}\nPassword: ${pw}\n\nSign in: ${where}\n\nNotes, recorded lectures, timed papers and AI checking are all inside. Please keep it private.`;
-    const note = sibling ? `${kids && kids.length > 1 ? `Now on this login: ${esc(andList(kids))}. ` : ""}Send the parent this message so they know where to find ${esc(extra || "the new child")}.`
-      : mailed ? "Also emailed to " + esc(email) + "." : email ? "Email not sent (email sending isn't switched on yet). Send it on WhatsApp." : "Send it on WhatsApp. It's only shown once.";
-    return `<div class="cred" data-msg="${esc(msg)}"><h4>${label}: ${esc(name)}</h4><p>${note}</p>
+    /* emailed first; WhatsApp is one button. The number box only opens when there is no email, or the number is missing */
+    const viaMail = mailed === true || mailed === "queued";
+    const state = mailed === true ? `Emailed to ${esc(email || "their address")} ✓` : mailed === "queued" ? `Emailing ${esc(email)}…`
+      : mailed === "low" ? "Today's emails are nearly used up. Send this one on WhatsApp." : email ? "The email didn't go. Send it on WhatsApp." : "No email address. Send it on WhatsApp.";
+    return `<div class="cred" data-msg="${esc(msg)}"${opt && opt.uid ? ` data-uid="${esc(opt.uid)}" data-mail="${esc(email || "")}"` : ""}${opt && opt.q && kind === "parent" ? ` data-pq="${esc(opt.q)}"` : ""}><h4>${label}: ${esc(name)}</h4><p data-credst aria-live="polite">${state}</p>
+      ${sibling ? `<p>${esc(extra || "The new child")} was added to the login this parent already has.</p>` : ""}
       <div class="cred__f"><span>ID</span><b>${esc(id)}</b><button class="cred__c" type="button" data-copy="${esc(id)}">Copy</button></div>
       ${pw ? `<div class="cred__f"><span>Password</span><b>${esc(pw)}</b><button class="cred__c" type="button" data-copy="${esc(pw)}">Copy</button></div>` : `<div class="cred__f"><span>Password</span><b class="cred__same">Same as before (existing parent login)</b></div>`}
-      <label class="cred__f cred__wa"><span>WhatsApp</span><input type="tel" inputmode="tel" autocomplete="off" value="${esc(phone || "")}" placeholder="Type the number: 03xx xxxxxxx" aria-label="WhatsApp number to send to"><em class="cred__ed">Edit</em></label>
-      <div class="cred__btns"><button class="mini mini--wa" type="button" data-wa>${ICON.wa}Send on WhatsApp</button><button class="mini" type="button" data-copy="${esc(msg)}">Copy message</button></div></div>`;
+      <label class="cred__f cred__wa"${viaMail ? " hidden" : ""}><span>WhatsApp</span><input type="tel" inputmode="tel" autocomplete="off" value="${esc(phone || "")}" placeholder="Type the number: 03xx xxxxxxx" aria-label="WhatsApp number to send to"><em class="cred__ed">Edit</em></label>
+      <div class="cred__btns"><button class="mini mini--wa" type="button" data-wa>${ICON.wa}${viaMail ? "Also send on WhatsApp" : "Send on WhatsApp"}</button><button class="mini" type="button" data-copy="${esc(msg)}">Copy message</button></div></div>`;
+  }
+  /* sends the emails of the cards just shown, and writes on each card what happened */
+  async function sendCredMail(host) {
+    const cards = $$(".cred[data-uid]", host).filter(c => /^Emailing/.test($("[data-credst]", c).textContent)); if (!cards.length) return;
+    const x = await fn("admin-users", { action: "send_mail", user_ids: cards.map(c => c.dataset.uid) });
+    cards.forEach(c => {
+      const st = x && x.ok && x.state[c.dataset.uid], p = $("[data-credst]", c);
+      if (st === "sent") p.textContent = `Emailed to ${c.dataset.mail} ✓`;
+      else if (st === "failed") { p.textContent = `Couldn't email ${c.dataset.mail}. Send it on WhatsApp.`; $(".cred__wa", c).hidden = false; }
+      else p.textContent = `The email to ${c.dataset.mail} is waiting and goes out by itself. In a hurry? Send it on WhatsApp.`;
+    });
+  }
+  /* one way to make logins, for the Add a student form and for a registration */
+  async function makeLogins(v, err, btn, label, r) {
+    if (v.full_name.length < 2) return showErr(err, "Enter the student's name.");
+    if (digits(v.phone).length < 10) return showErr(err, "Enter the student's WhatsApp number.");
+    /* both numbers are needed, and they must be different (the server and the database check this too) */
+    if (digits(v.parent_phone).length < 10) return showErr(err, "Enter the parent's phone number.");
+    if (digits(v.parent_phone).slice(-10) === digits(v.phone).slice(-10)) return showErr(err, "The parent's number must be different from the student's.");
+    if (!v.campus_id) return showErr(err, "Choose a campus.");
+    /* emails are optional; only stop if one was typed and looks wrong (the server would quietly drop it) */
+    const okMail = m => !m || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m);
+    if (!okMail(v.email)) return showErr(err, "The student email doesn't look right. Fix it, or leave it empty.");
+    if (!okMail(v.parent_email)) return showErr(err, "The parent email doesn't look right. Fix it, or leave it empty.");
+    showErr(err, ""); btn.disabled = true; btnText(btn, "Creating…");
+    /* pressing Create on a registration is the TA saying the student is on their roster: recorded in their name first */
+    if (r && r.verify_state === "pending") {
+      const { data } = await sb.rpc("query_verify", { p_id: r.id, p_action: "confirm", p_note: null });
+      if (!data || !data.ok) { btn.disabled = false; btnText(btn, label); return showErr(err, data && data.reason === "campus_not_yours" ? REASON.campus_not_yours + " Use Wrong campus to send it to the right TA." : "Couldn't confirm it. Try again."); }
+      r.verify_state = "confirmed";
+    }
+    const x = await fn("admin-users", { action: "create_student", ...v });
+    btn.disabled = false; btnText(btn, label);
+    if (!x || !x.ok) { showErr(err, REASON[x && x.reason] || "Couldn't create it: " + ((x && (x.detail || x.reason)) || "unknown")); return null; }
+    const m = x.mailed || {}, s = x.student, p = x.parent;
+    toast("Logins created"); LOADED.students && LOAD.students(); loadStats(); LOADED.queries && LOAD.queries();
+    return credCard("student", s.name, s.login_id, s.password, s.phone, s.email, m.student, null, null, { uid: s.id, q: v.query_id })
+      + (p ? credCard("parent", (p.existing && p.name) || v.parent_name || "Parent of " + s.name, p.login_id, p.password, p.phone, p.email, m.parent, s.name, p.children, { uid: p.id, q: v.query_id }) : "");
+  }
+  /* a registration: check the details, one button, done */
+  async function openMake(r) {
+    const mine = CAMPUSES.filter(c => c.active && MYCAMPUS.includes(c.id)), syl = (String(r.syllabus || "").match(/2058|0493/) || ["2058"])[0];
+    const val = v => `value="${esc(v || "")}"`, a = r.ai || {};
+    const b = modal(`Create login · ${r.name}`, `<form id="qkF" novalidate>
+      ${r.verify_state === "pending" ? `<p class="hint">Creating it also confirms ${esc(r.name.split(" ")[0])} is on your roster at <b>${esc(campusName(r.campus_id))}</b>.</p>` : ""}
+      ${AI_TA_STATES.includes(r.ai_state) ? `<p class="q-dup">Slip: ${esc(AI_LABEL[r.ai_state] || r.ai_state)}${a.reason ? ". " + esc(a.reason) : ""}. Check the fee before you create the login.</p>` : ""}
+      <div class="grid2"><div class="fld"><label for="qkN">Student name</label><input id="qkN" ${val(r.name)}></div>
+        <div class="fld"><label for="qkP">Student WhatsApp</label><input id="qkP" type="tel" inputmode="tel" ${val(r.phone)}></div>
+        <div class="fld"><label for="qkE">Student email</label><input id="qkE" type="email" inputmode="email" ${val(r.email)} placeholder="The login is emailed here"></div>
+        <div class="fld"><label for="qkC">Campus</label><select id="qkC"${r.campus_id ? " disabled" : ""}>${r.campus_id ? `<option value="${r.campus_id}">${esc(campusName(r.campus_id))}</option>` : `<option value="">Choose a campus</option>` + mine.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></div>
+        <div class="fld"><label for="qkPP">Parent phone</label><input id="qkPP" type="tel" inputmode="tel" ${val(r.parent_phone)}></div>
+        <div class="fld"><label for="qkPE">Parent email <small>(optional)</small></label><input id="qkPE" type="email" inputmode="email" ${val(r.parent_email)} placeholder="Empty: send on WhatsApp"></div>
+        <div class="fld"><label for="qkS">Syllabus</label><select id="qkS"><option value="2058"${syl === "2058" ? " selected" : ""}>O Level 2058</option><option value="0493"${syl === "0493" ? " selected" : ""}>IGCSE 0493</option></select></div></div>
+      <p class="hint" id="qkL"></p><div class="msg msg--bad" id="qkX" hidden></div>
+      <button class="btn btn--wide" type="submit">Create login and send</button></form>`);
+    sb.rpc("mail_level").then(({ data }) => { const l = $("#qkL"); if (l && data) l.textContent = levelText(data); });
+    const f = b.querySelector("#qkF"), g = id => b.querySelector(id).value.trim();
+    f.addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const html = await makeLogins({ full_name: g("#qkN"), phone: g("#qkP"), email: g("#qkE"), campus_id: g("#qkC"), syllabus: g("#qkS"), exam_session: r.exam_session || "",
+        school: r.school || "", gr_no: r.gr_no || "", gr_kind: r.gr_kind || null, parent_name: r.parent_name || "", parent_phone: g("#qkPP"), parent_email: g("#qkPE"), note: "", query_id: r.id },
+        b.querySelector("#qkX"), f.querySelector(".btn"), "Create login and send", r);
+      if (html) { const h = modal(`Login ready · ${r.name}`, html); sendCredMail(h); }
+    });
+  }
+  const levelText = d => d.level === 1 ? `${d.left} emails left today: student and parent are both emailed.` : d.level === 2 ? `${d.left} emails left today: the student is emailed, the parent goes on WhatsApp.` : `Only ${d.left} emails left today, kept for logins the AI makes. Send this one on WhatsApp.`;
+  /* the login of someone already enrolled, to send on WhatsApp or by email */
+  async function openLogin(r, who) {
+    const b = modal(who === "parent" ? "Parent login" : "Student login", skel(2));
+    const show = async email => {
+      const x = await fn("admin-users", { action: "login_card", query_id: r.id, who, email });
+      if (!x || !x.ok) { b.innerHTML = `<div class="msg msg--bad">${x && x.reason === "no_copy" ? "There's no saved copy of this login. Give them a new password from Students." : x && x.reason === "no_parent" ? "This student has no parent login." : "Couldn't open it. Try again."}</div>`; return; }
+      b.innerHTML = credCard(who, x.name, x.login_id, x.password, x.phone, x.email, x.sent === "sent" ? true : false, who === "parent" ? x.child : null, null, { q: r.id });
+      const st = $("[data-credst]", b);
+      if (!email && x.email) { st.textContent = `Not sent yet. Email: ${x.email}`; const e = document.createElement("button"); e.type = "button"; e.className = "mini"; e.textContent = "Email it"; $(".cred__btns", b).prepend(e); e.onclick = () => { e.disabled = true; e.textContent = "Emailing…"; show(true).then(() => LOAD.queries()); }; }
+    };
+    await show(false);
   }
   /* WhatsApp from a login card: uses whatever number is in the card, so a missing one can be typed in */
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-wa]"); if (!b) return;
     const card = b.closest(".cred"), inp = card.querySelector(".cred__wa input"), n = waNum(inp.value);
-    if (n.length < 11) { inp.focus(); inp.setAttribute("aria-invalid", "true"); return toast("Type the WhatsApp number first", 1); }
+    if (n.length < 11) { card.querySelector(".cred__wa").hidden = false; inp.focus(); inp.setAttribute("aria-invalid", "true"); return toast("Type the WhatsApp number first", 1); }
     inp.removeAttribute("aria-invalid");
     window.open(waLink(inp.value, card.dataset.msg), "_blank", "noopener");
+    if (card.dataset.pq) sb.rpc("parent_login_sent", { p_query: +card.dataset.pq }).then(() => LOADED.queries && LOAD.queries());
   });
   document.addEventListener("click", async e => {
     const c = e.target.closest("[data-copy]"); if (!c) return;
@@ -1082,26 +1160,9 @@
     const v = { full_name: $("#sName").value.trim(), phone: $("#sPhone").value.trim(), syllabus: $("#sSyl").value, campus_id: $("#sCampus").value, exam_session: $("#sSession").value,
       email: $("#sEmail").value.trim(), school: $("#sSchool").value.trim(), gr_no: $("#sGr").value.trim(), gr_kind: $("#sGr").dataset.kind || null, parent_name: $("#pName").value.trim(), parent_phone: $("#pPhone").value.trim(), parent_email: $("#pEmail").value.trim(),
       note: $("#sNote").value.trim(), query_id: $("#sQuery").value || null };
-    if (v.full_name.length < 2) return showErr(err, "Enter the student's name.");
-    if (digits(v.phone).length < 10) return showErr(err, "Enter the student's WhatsApp number.");
-    /* both numbers are needed, and they must be different (the server and the database check this too) */
-    if (digits(v.parent_phone).length < 10) return showErr(err, "Enter the parent's phone number.");
-    if (digits(v.parent_phone).slice(-10) === digits(v.phone).slice(-10)) return showErr(err, "The parent's number must be different from the student's.");
-    if (!v.campus_id) return showErr(err, "Choose a campus.");
-    /* emails are optional; only stop if one was typed and looks wrong (the server would quietly drop it) */
-    const okMail = m => !m || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m);
-    if (!okMail(v.email)) return showErr(err, "The student email doesn't look right. Fix it, or leave it empty.");
-    if (!okMail(v.parent_email)) return showErr(err, "The parent email doesn't look right. Fix it, or leave it empty.");
-    showErr(err, ""); btn.disabled = true; btnText(btn, "Creating…");
-    const r = await fn("admin-users", { action: "create_student", ...v });
-    btn.disabled = false; btnText(btn, "Create the logins");
-    if (!r || !r.ok) return showErr(err, REASON[r && r.reason] || "Couldn't create it: " + ((r && (r.detail || r.reason)) || "unknown"));
-    $("#sCred").innerHTML = credCard("student", r.student.name, r.student.login_id, r.student.password, r.student.phone, r.student.email, r.mailed && r.mailed.student)
-      + (r.parent ? credCard("parent", (r.parent.existing && r.parent.name) || v.parent_name || "Parent of " + r.student.name, r.parent.login_id, r.parent.password, r.parent.phone, r.parent.email, r.mailed && r.mailed.parent, r.student.name, r.parent.children)
-        + (r.parent.existing ? `<p class="hint">This parent already had a login, so ${esc(r.student.name)} was added to it. Their password is unchanged.</p>` : "") : "");
-    $("#fStu").reset(); $("#sQuery").value = ""; $("#sGr").dataset.kind = "";
-    $("#sCred").scrollIntoView({ behavior: "smooth", block: "nearest" });
-    toast("Logins created"); LOADED.students && LOAD.students(); loadStats(); LOADED.queries && LOAD.queries();
+    const html = await makeLogins(v, err, btn, "Create the logins"); if (!html) return;
+    $("#sCred").innerHTML = html; $("#fStu").reset(); $("#sQuery").value = ""; $("#sGr").dataset.kind = "";
+    $("#sCred").scrollIntoView({ behavior: "smooth", block: "nearest" }); sendCredMail($("#sCred"));
   });
 
   let SROWS = [];
@@ -1201,7 +1262,7 @@
       if (!(await ask({ title: `Give ${name} a new password?`, text: "The old one stops working straight away.", ok: "New password" }))) return;
       const x = await fn("admin-users", { action: "reset_password", user_id: uid });
       if (!x || !x.ok) return toast(REASON[x && x.reason] || "Couldn't reset it", 1);
-      modal("New password", credCard(kind, x.name, x.login_id, x.password, x.phone, null, x.mailed, child));
+      modal("New password", credCard(kind, x.name, x.login_id, x.password, x.phone, x.email, x.mailed, child));
     };
     if (e.target.closest("[data-sview]") || e.target.closest(".row__m b")) return openStudent(r.id);
     if (e.target.closest("[data-sreset]")) return reset(r.id, "student", r.p.full_name);
@@ -2318,7 +2379,7 @@
     if (e.target.closest("[data-treset]")) {
       if (!(await ask({ title: `Give ${t.full_name} a new password?`, text: "The old one stops working straight away.", ok: "New password" }))) return;
       const x = await fn("admin-users", { action: "reset_password", user_id: t.assistant_id });
-      if (!x || !x.ok) return toast("Couldn't reset it", 1); return modal("New password", credCard("assistant", x.name, x.login_id, x.password, x.phone, null, x.mailed));
+      if (!x || !x.ok) return toast("Couldn't reset it", 1); return modal("New password", credCard("assistant", x.name, x.login_id, x.password, x.phone, x.email, x.mailed));
     }
     const ts = e.target.closest("[data-tstat]");
     if (ts) {
@@ -4049,7 +4110,7 @@
       if (!(await ask({ title: `Give ${p.login_id} a new password?`, text: "The old one stops working straight away. The new one shows once, here.", ok: "New password" }))) return;
       const x = await fn("admin-users", { action: "reset_password", user_id: p.id });
       if (!x || !x.ok) return toast(REASON[x && x.reason] || "Couldn't reset it", 1);
-      modal("New password", credCard("parent", x.name, x.login_id, x.password, x.phone, null, x.mailed));
+      modal("New password", credCard("parent", x.name, x.login_id, x.password, x.phone, x.email, x.mailed));
     });
   }
   async function openStudent(id) {
@@ -4138,7 +4199,7 @@
         if (!(await ask({ title: `Give ${p.name} a new password?`, text: "The old one stops working straight away.", ok: "New password" }))) return;
         const x = await fn("admin-users", { action: "reset_password", user_id: id });
         if (!x || !x.ok) return toast(REASON[x && x.reason] || "Couldn't reset it", 1);
-        modal("New password", credCard("student", x.name, x.login_id, x.password, x.phone, null, x.mailed));
+        modal("New password", credCard("student", x.name, x.login_id, x.password, x.phone, x.email, x.mailed));
       }
       if (e.target.closest("[data-pdel]")) {
         if (!(await ask({ title: `Delete ${p.name} for good?`, text: "Their login, attendance and papers are removed. If their parent has no other children here, the parent login goes too. This can't be undone.", ok: "Delete", danger: true, word: "DELETE" }))) return;
@@ -4281,7 +4342,7 @@
         <div><b>${m.wrong}</b><span>marked wrong by a TA</span></div>
         ${m.cost_rs != null ? `<div><b>${rs2(+m.cost_rs)}</b><span>this month (${m.gate} quick photo checks included)</span></div>` : ""}
       </div>
-      <h4 class="fee-h">Login emails <small class="hint">· free plan, ${f.cap} a day (10 kept spare), the rest go next morning</small></h4>
+      <h4 class="fee-h">Login emails <small class="hint">· ${f.cap} a day. 35 or fewer left: parents go on WhatsApp. 15 or fewer: only logins the AI makes are emailed</small></h4>
       <div class="kv fee-kv"><div><b>${ml.today}</b><span>today</span></div><div><b>${ml.week}</b><span>last 7 days</span></div><div><b>${ml.month}</b><span>this month</span></div>
         <div><b>${ml.queued}</b><span>waiting</span></div><div><b class="${ml.failed ? "bad" : ""}">${ml.failed}</b><span>failed this month</span></div></div>
       <div class="fld fee-grace"><label for="feeGrace">Grace period after a month ends <small>(days)</small></label>
