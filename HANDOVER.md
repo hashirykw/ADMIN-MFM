@@ -30,7 +30,7 @@ The client is **Sir Mohammad Fazil Maniya** (O Level Islamiyat 2058 / IGCSE 0493
 
 ## How to apply changes
 
-- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0119**) and apply it with the Supabase MCP
+- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0120**) and apply it with the Supabase MCP
   `apply_migration` tool (it can ask for a confirmation that only shows in the Claude **desktop** app; if it times out,
   ask Sharjeel to open the chat on his computer). Don't push DDL through `execute_sql`.
   Many migrations patch existing functions by text replacement of `pg_get_functiondef(...)`; they raise an
@@ -149,4 +149,5 @@ Migrations **0091–0098** are applied. Edge functions deployed: `fee-slip` v3, 
 - **0116** (applied): `lectures.section` is filled from the topic on insert and when the topic changes. `lecture_open()` uses it to decide what a section buyer can watch, and nothing set it before, so section buyers would have seen no lectures.
 - Sir's 110 recorded lectures are loaded (24 Dec). The SQL that loaded them holds the video ids, so it stays out of this public repo; Hashir has it.
 - **0117** (applied): "Online, directly with Sir Fazil" (kind `direct`) has a campus code like the others, needs it to register, and is open for registration. See or change the code in Campuses → Join codes.
-- **0118** (tested locally, NOT applied yet: waiting for Hashir's yes): `lecture_views.seen/pct/pos`, `lecture_progress()` and `pct` in `my_lessons()`. Until then the portal keeps each student's watched percentage on their own device; once applied it syncs by itself.
+- **0118** (applied): `lecture_views.seen/pct/pos`, `lecture_progress()` and `pct` in `my_lessons()`. The portal also keeps a copy on the student's device.
+- **0119** (applied): `campus_code_check(p_campus, p_code)` for the registration form's Campus step: right or wrong only, 25 wrong tries an hour per connection.
