@@ -30,7 +30,7 @@ The client is **Sir Mohammad Fazil Maniya** (O Level Islamiyat 2058 / IGCSE 0493
 
 ## How to apply changes
 
-- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0117**) and apply it with the Supabase MCP
+- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0118**) and apply it with the Supabase MCP
   `apply_migration` tool (it can ask for a confirmation that only shows in the Claude **desktop** app; if it times out,
   ask Sharjeel to open the chat on his computer). Don't push DDL through `execute_sql`.
   Many migrations patch existing functions by text replacement of `pg_get_functiondef(...)`; they raise an
@@ -146,5 +146,6 @@ Migrations **0091–0098** are applied. Edge functions deployed: `fee-slip` v3, 
 - **slip-check v4** (21 Dec): an errored batch item now records why (`queries.ai.batch_error`, function log "slip batch item") and after 3 failed tries becomes **doubtful** with the reason, so a TA sees it instead of it looping. The files are now `slip-check/index.ts` (requests), `core.ts` (the checking), `env.ts` (key and webhook secret), `cors.ts`, and `_shared/logins.ts` = `logins_base.ts` (settings, mail sending) + `logins_rest.ts` (emails, createStudent). These are the deployed copies (comments were stripped earlier to fit). Deploying any function that uses `_shared/logins.ts` must include all three logins files.
 
 ## 24 Dec 2026: lectures know their section (0116)
-- **0116** (NOT applied yet when this was written: check for trigger `lectures_set_section`): `lectures.section` is filled from the topic on insert and when the topic changes. `lecture_open()` uses it to decide what a section buyer can watch, and nothing set it before, so section buyers would have seen no lectures.
-- Sir's 110 recorded lectures are loaded by a separate SQL file that Hashir has. It holds the video ids, so it stays out of this public repo.
+- **0116** (applied): `lectures.section` is filled from the topic on insert and when the topic changes. `lecture_open()` uses it to decide what a section buyer can watch, and nothing set it before, so section buyers would have seen no lectures.
+- Sir's 110 recorded lectures are loaded (24 Dec). The SQL that loaded them holds the video ids, so it stays out of this public repo; Hashir has it.
+- **0117** (applied): "Online, directly with Sir Fazil" (kind `direct`) has a campus code like the others, needs it to register, and is open for registration. See or change the code in Campuses → Join codes.
