@@ -30,7 +30,7 @@ The client is **Sir Mohammad Fazil Maniya** (O Level Islamiyat 2058 / IGCSE 0493
 
 ## How to apply changes
 
-- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0123**) and apply it with the Supabase MCP
+- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0124**) and apply it with the Supabase MCP
   `apply_migration` tool (it can ask for a confirmation that only shows in the Claude **desktop** app; if it times out,
   ask Sharjeel to open the chat on his computer). Don't push DDL through `execute_sql`.
   Many migrations patch existing functions by text replacement of `pg_get_functiondef(...)`; they raise an
@@ -174,3 +174,4 @@ Migrations **0091–0098** are applied. Edge functions deployed: `fee-slip` v3, 
   It reads those slips again and returns the verdicts; nothing is saved, approved or emailed. Slips are deleted 24 h after checking, so test on fresh ones.
 - 0122: other names for Gives (Global Immersive Virtual Education), TP Core × TCR (The Classroom) and Burraq; 16 old sign-ups with no slip no longer show "waiting for the AI".
 - Panel: a red **Delete query** button on every query, and **Delete** on orders and crash/workshop sign-ups (Sir and managers only; asks first; removes the slip photo too).
+- 0123 (applied): old queries relabelled honestly (49 cut-off checks, 6 where the TA was first, same-student repeats); the originals are in `ai.old_state` / `ai.old_reason`.
