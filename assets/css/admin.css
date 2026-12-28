@@ -1837,3 +1837,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--ember)!important;box-
 /* the clear red Delete button on queries, orders and sign-ups */
 .mini.mini--del{background:#B3382A;border-color:#B3382A;color:#fff;font-weight:700}
 .mini.mini--del:hover,.mini.mini--del:focus-visible{background:#8F2A1F;border-color:#8F2A1F;color:#fff}
+/* Ask to fix */
+.mini--fix{border-color:rgba(168,132,58,.6);color:#7A5C1D}[data-theme="dark"] .mini--fix{color:#D9BE7C}
+.q-fix{display:block;font-size:.8rem;font-weight:600;color:#7A5C1D}[data-theme="dark"] .q-fix{color:#D9BE7C}.q-fix--ok{color:var(--ok)!important}
+.fx-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:8px;margin:14px 0}
+.fx-pick label{display:flex;align-items:center;gap:9px;min-height:46px;padding:8px 12px;border:1.5px solid var(--line-soft);border-radius:12px;font-weight:600;font-size:.86rem;cursor:pointer;transition:border-color .18s,background .18s}
+.fx-pick label:has(input:checked){border-color:#195739;background:rgba(25,87,57,.08)}.fx-pick label:has(input:focus-visible){outline:2px solid #195739;outline-offset:2px}
+.fx-pick input{width:18px;height:18px;accent-color:#195739;flex:none}.fx-share{margin:14px 0;justify-content:flex-start}

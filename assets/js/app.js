@@ -802,6 +802,7 @@
     const { data, error } = await q;
     if (error) return $("#qHost").innerHTML = `<div class="msg msg--bad">${esc(error.message)}</div>`;
     QROWS = data || []; renderQueries();
+    loadFixes(QROWS.map(x => x.id)).then(() => { if (Object.keys(FIXES).length) renderQueries(); }).catch(() => {});
     qTypeCounts().catch(() => {});
   };
   /* Part 3: each campus's join code (TAs: their own campuses; Sir: all) */
@@ -871,7 +872,56 @@
     const why = r.ai_state === "ok" ? bits.join(" · ") : esc(a.reason || "");
     return `<span class="q-ai q-ai--${r.ai_state === "ok" ? "ok" : r.ai_state === "off" ? "off" : "bad"}"><b>AI: ${AI_LABEL[r.ai_state] || esc(r.ai_state)}</b>${why ? " · " + why : ""}${a.wrong ? " · <i>marked wrong</i>" : ""}</span>` + mail;
   }
-  /* the red Delete button (Sir and managers only), and the one delete behind it: the slip photo first, then the entry */
+  /* ---- Ask to fix (0124): the student gets a link that opens only the things ticked here, never the whole form */
+  const FIX_WHAT = { slip: "Fee slip / fee card", selfie: "Selfie", name: "Name", phone: "Student's WhatsApp", email: "Student's email", parent_phone: "Parent's WhatsApp", parent_email: "Parent's email", gr_no: "GR / roll number", session: "Exam session" };
+  let FIXES = {};
+  async function loadFixes(ids) {
+    FIXES = {}; if (!ids.length) return;
+    const { data } = await sb.from("fix_requests").select("id, at, query_id, items, state, mail_ok, done_at, expires_at").in("query_id", ids).neq("state", "replaced").order("id");
+    (data || []).forEach(f => { FIXES[f.query_id] = f; });
+  }
+  function fixLine(id) {
+    const f = FIXES[id]; if (!f) return "";
+    const what = f.items.map(i => FIX_WHAT[i] || i).join(", ").toLowerCase();
+    return f.state === "done" ? `<span class="q-fix q-fix--ok">Sent again ${ago(f.done_at)}: ${esc(what)}</span>`
+      : new Date(f.expires_at) < new Date() ? `<span class="q-fix">Link ended, nothing received: ${esc(what)}</span>` : `<span class="q-fix">Asked ${ago(f.at)}${f.mail_ok ? " by email" : ""}, waiting for: ${esc(what)}</span>`;
+  }
+  /* o: { query, student, name, phone, email, pre: [items], note } */
+  function openFix(o) {
+    const first = String(o.name || "").split(" ")[0];
+    const b = modal(`Ask ${first} to fix`, `<form id="fxF" novalidate><p class="hint">Tick only what's wrong. ${esc(first)} gets a link that opens just that, and everything else they sent stays as it is.</p>
+      <div class="fx-pick" role="group" aria-label="What to send again">${Object.entries(FIX_WHAT).map(([k, l]) => `<label><input type="checkbox" value="${k}"${(o.pre || []).includes(k) ? " checked" : ""}><span>${l}</span></label>`).join("")}</div>
+      <div class="fld"><label for="fxN">Message to the student <small>(optional)</small></label><input id="fxN" maxlength="300" value="${esc(o.note || "")}" placeholder="e.g. Send the page with December's line and signature"></div>
+      <div class="msg msg--bad" id="fxE" hidden></div><button class="btn btn--wide" type="submit">${o.email ? "Send the email" : "Make the link"}</button>
+      <p class="hint">${o.email ? "Goes to " + esc(o.email) + ". You can also share the link on WhatsApp next." : "No email saved, so you'll share the link on WhatsApp."}</p></form>`);
+    b.querySelector("#fxF").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const items = $$("input:checked", b).map(x => x.value), er = b.querySelector("#fxE"), go = b.querySelector("button[type=submit]"), note = b.querySelector("#fxN").value.trim();
+      if (!items.length) return showErr(er, "Tick at least one thing.");
+      if (go.disabled) return; go.disabled = true; go.textContent = "Sending…"; er.hidden = true;
+      const { data } = await sb.rpc("fix_ask", { p_items: items, p_query: o.query || null, p_student: o.query ? null : o.student, p_note: note || null });
+      if (!data || !data.ok) { go.disabled = false; go.textContent = "Try again"; return showErr(er, data && data.reason === "rejected" ? "This form was marked not on the roster, so it can't be fixed." : data && data.reason === "not_allowed" ? "Only this campus's TA or Sir can ask." : "Couldn't make the link. Try again."); }
+      const m = data.email ? await fn("fix-item", { a: "mail", t: data.token }) : { ok: false };
+      const link = "https://mohammadfazilmaniya.com/fix#t=" + data.token, list = items.map(i => "- " + FIX_WHAT[i]).join("\n");
+      const txt = `Assalam o Alaikum ${first}, this is Sir Mohammad Fazil Maniya's team. Please send this again:\n${list}${note ? "\n\n" + note : ""}\n\nOpen this link. You don't need to fill in the form again:\n${link}`;
+      modal(m.ok ? "Email sent" : "Link ready", `<p class="${m.ok ? "hint" : "msg msg--bad"}">${m.ok ? `Sent to <b>${esc(data.email)}</b>. If they don't see it, share the link on WhatsApp too.` : data.email ? (m.reason === "mail_full" ? "Today's emails are used up. " : "The email didn't go. ") + "Share the link on WhatsApp instead." : "Share this link on WhatsApp."}</p>
+        <div class="row__a fx-share"><a class="mini mini--wa" target="_blank" rel="noopener" href="${waLink(data.phone, txt)}">${ICON.wa}Send on WhatsApp</a><button class="mini" type="button" id="fxC">Copy link</button></div>
+        <p class="hint">The link works once and stops after 14 days. You get a notification when they send it.</p>`)
+        .querySelector("#fxC").addEventListener("click", async () => { try { await navigator.clipboard.writeText(link); toast("Link copied"); } catch (x) { toast("Couldn't copy it. Use WhatsApp.", 1); } });
+      if (o.query) LOAD.queries();
+    });
+  }
+  /* what to tick to begin with, from what the slip check said */
+  function fixGuess(r) {
+    const pre = [], a = r.ai || {}; let note = "";
+    if (["doubtful", "not_slip", "unpaid", "campus", "old", "failed"].includes(r.ai_state)) {
+      pre.push("slip");
+      note = r.ai_state === "unpaid" ? "This voucher shows the fee still due. Send the paid receipt or the stamped copy." : r.ai_state === "old" ? "This slip is from an earlier month. Send this month's payment." : r.ai_state === "campus" ? "Send the payment for the campus you picked." : "Send a clear photo of this month's payment, not the card's cover.";
+    }
+    if (a.selfie === "bad") pre.push("selfie"); if (r.mail_state === "failed") pre.push("email");
+    return { pre, note };
+  }
+  /* the red Delete button (queries: also the campus's assistants, 0125; orders and sign-ups: Sir and managers), and the one delete behind it: the slip photo first, then the entry */
   const DELBTN = (attr, label) => `<button class="mini mini--del" type="button" ${attr}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>${label}</button>`;
   async function deleteQuery(id, name, what, slip, more) {
     if (!(await ask({ title: `Delete ${name}'s ${what}?`, text: `The ${what}${slip ? " and its slip photo are" : " is"} removed for good.${more ? " " + more : ""}`, ok: "Delete", danger: true }))) return false;
@@ -898,12 +948,13 @@
           <span class="mono">${esc(r.phone)}${r.parent_phone ? " · parent " + esc(r.parent_phone) : ""}${r.email ? " · " + esc(r.email) : ""}</span>
           ${r.gr_no || r.school ? `<span>${r.gr_no ? `${GR_KIND[r.gr_kind] || "GR no."} <b style="display:inline">${esc(r.gr_no)}</b>` : ""}${r.gr_no && r.school ? " · " : ""}${r.school ? esc(r.school) : ""}</span>` : ""}
           ${isAdmin() ? `<span>Assigned to: <b style="display:inline">${r.owner ? esc(r.owner.full_name) : "nobody yet"}</b></span>` : ""}
-          ${r.note ? `<span>“${esc(r.note)}”</span>` : ""}${slipLife}${aiLine(r)}
+          ${r.note ? `<span>“${esc(r.note)}”</span>` : ""}${slipLife}${aiLine(r)}${fixLine(r.id)}
           ${(r.dup || []).length ? `<span class="q-dup">Same as: ${r.dup.map(d => `${d.login_id ? `<b>${esc(d.login_id)}</b> ` : ""}${esc(d.name)} (${esc(d.campus || "no campus")}, ${esc(d.how)})`).join("; ")}. Check it's not a second registration.</span>` : ""}
           ${r.verify_state === "rejected" && r.verify_note ? `<span class="hint">Not on the roster: ${esc(r.verify_note)}</span>` : ""}</div>
         <div class="row__a">
           ${r.has_selfie ? `<button class="mini" data-qself>Selfie</button>` : ""}
           ${r.verify_state === "pending" && r.status !== "closed" ? `<button class="mini" data-qmove>Wrong campus</button><button class="mini mini--bad" data-qv="reject">Not mine</button>` : ""}
+          ${r.kind === "existing" && r.verify_state !== "rejected" ? `<button class="mini mini--fix" data-qfix title="Email a link to send just one thing again">Ask to fix</button>` : ""}
           ${AI_TA_STATES.includes(r.ai_state) && (r.status === "new" || r.status === "contacted") ? `<button class="mini mini--bad" data-qback title="Tell the student to send this month's payment again">Send back</button>` : ""}
           ${r.auto_approved && !(r.ai && r.ai.wrong) ? `<button class="mini" data-qwrong title="Counts in Sir's AI record">AI was wrong</button>` : ""}
           ${r.mail_state === "failed" ? `<button class="mini" data-qremail>Resend email</button>` : ""}
@@ -915,7 +966,7 @@
           ${renew ? (r.status !== "enrolled" ? `<button class="mini mini--ok" data-qrenew>Approve renewal</button>` : "") : r.purpose === "branch" || r.verify_state === "rejected" || r.student_id || r.status === "closed" || (r.verify_state === "pending" && !MYCAMPUS.includes(r.campus_id)) ? "" : r.status !== "enrolled" ? `<button class="mini mini--ok" data-qmake>Create login</button>` : ""}
           ${r.student_id && !renew && r.parent_mail === "whatsapp" ? `<button class="mini mini--ok" data-qlogin="parent">Send parent login</button>` : ""}${r.student_id && !renew && (r.mail_state === "failed" || r.mail_state === "none") ? `<button class="mini" data-qlogin="student">Student login</button>` : ""}
           ${r.status !== "closed" && r.status !== "enrolled" ? `<button class="mini" data-qs="closed">Close</button>` : `<button class="mini" data-qs="new">Reopen</button>`}
-          ${isAdmin() ? `<button class="mini" data-qassign>Reassign</button>${DELBTN("data-qdel", "Delete query")}` : ""}
+          ${isAdmin() ? `<button class="mini" data-qassign>Reassign</button>` : ""}${DELBTN("data-qdel", "Delete query")}
         </div></div>`;
     }).join("") : `<div class="empty">No queries here.</div>`;
   }
@@ -955,6 +1006,7 @@
   $("#qHost").addEventListener("click", async e => {
     const row = e.target.closest("[data-q]"); if (!row) return;
     const r = QROWS.find(x => String(x.id) === row.dataset.q);
+    if (e.target.closest("[data-qfix]")) { const g = r.status === "enrolled" && r.ai_state !== "unpaid" ? { pre: [] } : fixGuess(r); return openFix({ query: r.id, name: r.name, phone: r.phone, email: r.email, ...g }); }
     if (e.target.closest("[data-qback]")) {
       const b = modal(`Send ${r.name.split(" ")[0]}'s slip back`, `<p class="hint">The query closes. Tell the student on WhatsApp what to send instead.</p>
         <div class="fld"><label for="qbWhy">Reason</label><input id="qbWhy" maxlength="200" value="${esc(r.ai && r.ai.reason ? r.ai.reason : "Send this month's payment page, not the cover")}"></div>
@@ -1254,6 +1306,7 @@
           <button class="mini" data-sold title="Paste a password they were sent before: both will work">Old password</button>
           ${par ? `<button class="mini" data-preset="${par.id}">Parent password</button>` : ""}
           <button class="mini" data-sedit>Edit</button>
+          <button class="mini mini--fix" data-sfix title="Email a link to send just one thing again">Ask to fix</button>
           ${r.p.status === "active" ? `<button class="mini mini--warn" data-sfee="1" title="Locks lectures and the AI checker; they stay signed in and can upload a slip">Fee due</button>` : r.p.status === "fee_due" ? `<button class="mini mini--ok" data-sfee="0" title="Unlocks without a slip">Mark paid</button>` : ""}
           ${isAdmin() ? (r.p.status === "active" || r.p.status === "fee_due" ? `<button class="mini mini--bad" data-sstat="paused">Pause</button>` : `<button class="mini mini--ok" data-sstat="active">Reactivate</button>`) + `<button class="mini mini--bad" data-sdel>Delete</button>` : ""}
         </div></div>`;
@@ -1270,6 +1323,7 @@
       if (!x || !x.ok) return toast(REASON[x && x.reason] || "Couldn't reset it", 1);
       modal("New password", credCard(kind, x.name, x.login_id, x.password, x.phone, x.email, x.mailed, child));
     };
+    if (e.target.closest("[data-sfix]")) return openFix({ student: r.id, name: r.p.full_name, phone: r.p.phone, email: r.p.email, pre: [] });
     if (e.target.closest("[data-sview]") || e.target.closest(".row__m b")) return openStudent(r.id);
     if (e.target.closest("[data-sreset]")) return reset(r.id, "student", r.p.full_name);
     /* a password they were sent before (e.g. on WhatsApp) keeps working next to the current one */
