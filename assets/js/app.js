@@ -853,7 +853,7 @@
   const GR_KIND = { gr: "GR no.", roll: "Roll no.", admission: "Admission no.", student_id: "School ID" };
   /* the AI's verdict on the fee slip, in one line (0079) */
   const AI_TA_STATES = ["doubtful", "not_slip", "unpaid", "dup", "campus", "old", "failed", "off"];
-  const AI_LABEL = { ok: "correct", doubtful: "doubtful", not_slip: "not a payment", unpaid: "unpaid balance", dup: "used before", campus: "other campus", old: "too old", failed: "couldn't open the slip", off: "AI off, check by eye" };
+  const AI_LABEL = { ok: "correct", doubtful: "doubtful", not_slip: "not a payment", unpaid: "not paid yet", dup: "sent before", campus: "other campus", old: "too old", failed: "couldn't open the slip", off: "AI off, check by eye" };
   function aiLine(r) {
     const stu = r.mail_state === "failed" ? `<span class="q-dup">Email failed${r.mail_note ? ": " + esc(r.mail_note) : ""}. Fix the address or send the login on WhatsApp.</span>`
       : r.mail_state === "queued" ? `<span class="hint">Login email waiting to go. It sends by itself.</span>` : r.mail_state === "sent" ? `<span class="hint">Login emailed ✓</span>` : "";
@@ -870,6 +870,15 @@
     }
     const why = r.ai_state === "ok" ? bits.join(" · ") : esc(a.reason || "");
     return `<span class="q-ai q-ai--${r.ai_state === "ok" ? "ok" : r.ai_state === "off" ? "off" : "bad"}"><b>AI: ${AI_LABEL[r.ai_state] || esc(r.ai_state)}</b>${why ? " · " + why : ""}${a.wrong ? " · <i>marked wrong</i>" : ""}</span>` + mail;
+  }
+  /* the red Delete button (Sir and managers only), and the one delete behind it: the slip photo first, then the entry */
+  const DELBTN = (attr, label) => `<button class="mini mini--del" type="button" ${attr}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>${label}</button>`;
+  async function deleteQuery(id, name, what, slip, more) {
+    if (!(await ask({ title: `Delete ${name}'s ${what}?`, text: `The ${what}${slip ? " and its slip photo are" : " is"} removed for good.${more ? " " + more : ""}`, ok: "Delete", danger: true }))) return false;
+    if (slip) await sb.storage.from("slips").remove([slip]);
+    const { data, error } = await sb.from("queries").delete().eq("id", id).select("id");
+    if (error || !data || !data.length) { toast("Couldn't delete it" + (error ? ": " + error.message : ". Refresh and try again."), 1); return false; }
+    toast("Deleted"); loadStats(); return true;
   }
   function renderQueries() {
     const s = $("#qSearch").value.trim().toLowerCase();
@@ -906,7 +915,7 @@
           ${renew ? (r.status !== "enrolled" ? `<button class="mini mini--ok" data-qrenew>Approve renewal</button>` : "") : r.purpose === "branch" || r.verify_state === "rejected" || r.student_id || r.status === "closed" || (r.verify_state === "pending" && !MYCAMPUS.includes(r.campus_id)) ? "" : r.status !== "enrolled" ? `<button class="mini mini--ok" data-qmake>Create login</button>` : ""}
           ${r.student_id && !renew && r.parent_mail === "whatsapp" ? `<button class="mini mini--ok" data-qlogin="parent">Send parent login</button>` : ""}${r.student_id && !renew && (r.mail_state === "failed" || r.mail_state === "none") ? `<button class="mini" data-qlogin="student">Student login</button>` : ""}
           ${r.status !== "closed" && r.status !== "enrolled" ? `<button class="mini" data-qs="closed">Close</button>` : `<button class="mini" data-qs="new">Reopen</button>`}
-          ${isAdmin() ? `<button class="mini" data-qassign>Reassign</button><button class="mini mini--bad" data-qdel>Delete</button>` : ""}
+          ${isAdmin() ? `<button class="mini" data-qassign>Reassign</button>${DELBTN("data-qdel", "Delete query")}` : ""}
         </div></div>`;
     }).join("") : `<div class="empty">No queries here.</div>`;
   }
@@ -1013,12 +1022,9 @@
       toast(`${r.name.split(" ")[0]}'s renewal is approved`); LOAD.queries(); loadStats(); return;
     }
     if (e.target.closest("[data-qdel]")) {
-      if (!(await ask({ title: `Delete ${r.name}'s query?`, text: r.slip_path ? "The query and its fee slip are removed for good." : "It's removed for good. Use Close instead if you might need it later.", ok: "Delete", danger: true }))) return;
-      if (r.slip_path) await sb.storage.from("slips").remove([r.slip_path]);
-      const { error } = await sb.from("queries").delete().eq("id", r.id);
-      if (error) return toast("Couldn't delete it: " + error.message, 1);
+      if (!(await deleteQuery(r.id, r.name, "query", r.slip_path, r.student_id ? "Their login and portal stay as they are." : "Use Close instead if you might need it later."))) return;
       row.classList.add("row--gone"); setTimeout(() => { QROWS = QROWS.filter(x => x.id !== r.id); renderQueries(); }, 260);
-      toast("Query deleted"); loadStats(); return;
+      return;
     }
     if (e.target.closest("[data-qmake]")) return openMake(r);
     const ql = e.target.closest("[data-qlogin]"); if (ql) return openLogin(r, ql.dataset.qlogin);
@@ -2156,7 +2162,7 @@
       return `<div class="row" data-su="${r.id}"><div class="row__m"><b>${esc(r.name)} <span class="pill ${cls}">${esc(lab)}</span>${ai}</b>
         <span>${esc(r.event)} · ${esc(r.when || "")} · ${esc(r.campus || "")}${r.amount ? " · Rs " + Number(r.amount).toLocaleString("en-PK") : ""}</span>
         <span>${esc(r.phone)}${r.parent_phone ? " · parent " + esc(r.parent_phone) : ""} · ${esc(r.email || "")}</span>${r.ai && r.ai_state !== "ok" ? `<span class="hint">${esc(r.ai)}</span>` : ""}</div>
-        <div class="row__a">${r.slip ? `<button class="mini" data-suslip>Slip</button>` : ""}${r.state === "paid" || r.state === "new" ? `<button class="mini mini--on" data-supass>Send pass</button>` : ""}${r.state === "waiting_slip" || (r.amount && r.ai_state && r.ai_state !== "ok" && r.state !== "paid" && r.state !== "pass_sent") ? `<button class="mini" data-supaid>Mark paid</button>` : ""}${r.state !== "cancelled" && r.state !== "pass_sent" ? `<button class="mini mini--bad" data-sucancel>Cancel</button>` : ""}</div></div>`; }).join("") : `<div class="empty">No sign-ups here yet.</div>`;
+        <div class="row__a">${r.slip ? `<button class="mini" data-suslip>Slip</button>` : ""}${r.state === "paid" || r.state === "new" ? `<button class="mini mini--on" data-supass>Send pass</button>` : ""}${r.state === "waiting_slip" || (r.amount && r.ai_state && r.ai_state !== "ok" && r.state !== "paid" && r.state !== "pass_sent") ? `<button class="mini" data-supaid>Mark paid</button>` : ""}${r.state !== "cancelled" && r.state !== "pass_sent" ? `<button class="mini mini--bad" data-sucancel>Cancel</button>` : ""}${isAdmin() ? DELBTN("data-sudel", "Delete") : ""}</div></div>`; }).join("") : `<div class="empty">No sign-ups here yet.</div>`;
   }
   $("#suEv").addEventListener("change", loadSignups); $("#suSt").addEventListener("change", loadSignups);
   $("#suHost").addEventListener("click", async e => {
@@ -2165,6 +2171,7 @@
     const set = async (st, msg) => { const { data } = await sb.rpc("order_set_state", { p_query: r.id, p_state: st, p_note: null }); toast(data && data.ok ? msg : "Couldn't update it", !(data && data.ok)); loadSignups(); };
     if (e.target.closest("[data-suslip]")) { const { data } = await sb.storage.from("slips").createSignedUrl(r.slip, 300); if (data) window.open(data.signedUrl, "_blank", "noopener"); return; }
     if (e.target.closest("[data-supaid]")) { if (!(await ask({ title: "Mark " + r.name + " as paid?", text: "Only if you've checked the money reached Sir's account.", ok: "Mark paid" }))) return; return set("paid", "Marked paid"); }
+    if (e.target.closest("[data-sudel]")) { if (await deleteQuery(r.id, r.name, "sign-up", r.slip)) loadSignups(); return; }
     if (e.target.closest("[data-sucancel]")) { if (!(await ask({ title: "Cancel " + r.name + "'s sign-up?", ok: "Cancel it", danger: true }))) return; return set("cancelled", "Cancelled"); }
     if (e.target.closest("[data-supass]")) {
       const first = String(r.name || "").split(" ")[0];
@@ -4386,7 +4393,7 @@
   async function loadShop() { loadOrders(); loadShopSet(); loadFreeAdm(); loadReaders(); if (isSir()) loadYear(); }
   async function loadOrders() {
     const kind = $("#ordKind").value, st = $("#ordState").value;
-    let q = sb.from("queries").select("id, created_at, kind, name, phone, parent_phone, email, items, sections, amount_rs, pay_method, delivery, address, city, campus_id, order_state, ai_state, ai, exam_session, student_id, mail_state")
+    let q = sb.from("queries").select("id, created_at, kind, name, phone, parent_phone, email, items, sections, amount_rs, pay_method, delivery, address, city, campus_id, order_state, ai_state, ai, exam_session, student_id, mail_state, slip_path")
       .in("kind", kind ? [kind] : ["course", "book"]).not("amount_rs", "is", null).order("created_at", { ascending: false }).limit(150);
     if (st === "open") q = q.in("order_state", ["new", "paid", "dispatched"]); else if (st === "done") q = q.in("order_state", ["done", "collected", "cancelled"]);
     const { data, error } = await q;
@@ -4399,13 +4406,15 @@
       const slip = o.pay_method === "bank" && o.ai_state ? `<br><span class="pill${o.ai_state === "ok" ? " pill--on" : ["doubtful", "unpaid", "dup", "not_slip", "old"].includes(o.ai_state) ? " pill--bad" : ""}" title="${esc((o.ai && o.ai.reason) || "")}">${SLIP[o.ai_state] || o.ai_state}</span>` : "";
       const acts = o.kind === "book" ? ["dispatched", "collected", "done", "cancelled"].filter(x => x !== o.order_state).map(x => `<button class="mini" type="button" data-ord="${o.id}" data-st="${x}">${ORD[x]}</button>`).join("")
         : (o.ai_state && o.ai_state !== "ok" && o.order_state !== "paid" ? `<button class="mini" type="button" data-grant="${o.id}">Payment is right: open the lectures</button>` : "");
-      return `<tr><td>${o.id}<br><small>${dt(o.created_at)}</small></td><td><b>${esc(o.name)}</b><br><small>${esc(o.phone)}${o.parent_phone ? " · parent " + esc(o.parent_phone) : ""}<br>${esc(o.email || "")}</small></td><td>${what}</td><td>${rsN(o.amount_rs)}</td><td>${how}<br><small>${where}</small>${slip}</td><td>${ORD[o.order_state] || o.order_state || ""}${o.mail_state === "sent" ? "<br><small>Email sent</small>" : ""}</td><td class="ord-a">${acts}</td></tr>`;
+      return `<tr><td>${o.id}<br><small>${dt(o.created_at)}</small></td><td><b>${esc(o.name)}</b><br><small>${esc(o.phone)}${o.parent_phone ? " · parent " + esc(o.parent_phone) : ""}<br>${esc(o.email || "")}</small></td><td>${what}</td><td>${rsN(o.amount_rs)}</td><td>${how}<br><small>${where}</small>${slip}</td><td>${ORD[o.order_state] || o.order_state || ""}${o.mail_state === "sent" ? "<br><small>Email sent</small>" : ""}</td><td class="ord-a">${acts}${isAdmin() ? DELBTN(`data-orddel="${o.id}" data-name="${esc(o.name)}" data-slip="${esc(o.slip_path || "")}"`, "Delete") : ""}</td></tr>`;
     }).join("")}</tbody></table></div>`;
   }
   $("#ordKind").addEventListener("change", loadOrders); $("#ordState").addEventListener("change", loadOrders);
   document.addEventListener("click", async e => {
     const b = e.target.closest("[data-ord]");
     if (b) { const { data } = await sb.rpc("order_set_state", { p_query: +b.dataset.ord, p_state: b.dataset.st, p_note: null }); toast(data && data.ok ? "Order updated" : "Couldn't update it", !(data && data.ok)); loadOrders(); return; }
+    const od = e.target.closest("[data-orddel]");
+    if (od) { if (await deleteQuery(+od.dataset.orddel, od.dataset.name, "order", od.dataset.slip, "Anything already opened or sent stays.")) loadOrders(); return; }
     const g = e.target.closest("[data-grant]");
     if (g) {
       if (!(await ask({ title: "Open these lectures by hand?", text: "Only if you've checked the money reached Sir's account. The student's login is made (or their sections added) and emailed.", ok: "Open them" }))) return;

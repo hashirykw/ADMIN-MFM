@@ -2,7 +2,7 @@
 import { cors, json } from "./cors.ts";
 import { admin, LOGIN_DOMAIN, emailFailed, mailCfg, sendMailFull } from "../_shared/logins.ts";
 import { webhookSecret } from "./env.ts";
-import { gate, same, sha256, tick } from "./core.ts";
+import { gate, replay, same, sha256, tick } from "./core.ts";
 async function claim(req: Request) {
 let b: Record<string, unknown>; try { b = await req.json(); } catch { return json(req, { ok: false }, 400); }
 const id = Number(b.q), secret = String(b.secret ?? "");
@@ -56,6 +56,7 @@ const r = await sendMailFull(body.test_to, "Test · Sir Fazil Maniya portal emai
 const cfg = await mailCfg();
 return json(req, { ok: r.ok, error: r.error ?? null, via: cfg.gmail ? "gmail" : cfg.resend ? "resend" : "none" });
 }
+if (Array.isArray(body.replay)) return json(req, { ok: true, items: await replay(body.replay.map(Number).filter(Boolean)) });
 try { return json(req, await tick()); } catch (e) { console.error(e); return json(req, { ok: false }, 500); }
 }
 const origin = req.headers.get("origin") ?? "";

@@ -30,7 +30,7 @@ The client is **Sir Mohammad Fazil Maniya** (O Level Islamiyat 2058 / IGCSE 0493
 
 ## How to apply changes
 
-- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0121**) and apply it with the Supabase MCP
+- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0123**) and apply it with the Supabase MCP
   `apply_migration` tool (it can ask for a confirmation that only shows in the Claude **desktop** app; if it times out,
   ask Sharjeel to open the chat on his computer). Don't push DDL through `execute_sql`.
   Many migrations patch existing functions by text replacement of `pg_get_functiondef(...)`; they raise an
@@ -160,3 +160,17 @@ Migrations **0091–0098** are applied. Edge functions deployed: `fee-slip` v3, 
 - Email levels (`mail_level()`, settings `mail_parent_min` 35 and `mail_manual_min` 15, out of `mail_day_cap` 90): 1 = student + parent emailed; 2 = student only, parent on WhatsApp; 3 = only logins the AI makes are emailed.
 - `queries.parent_mail`: queued / sent / whatsapp (still to send) / done. Queries filter "Parent login to send"; admin-users `login_card` opens a saved login to send again.
 - An existing parent login is only emailed to the address already on that login, never to one typed on a new form.
+
+## 28 Dec 2026: the slip checker reads fee cards; clear Delete buttons (migration 0122, applied; slip-check v6)
+- **Why cards were refused:** the model thinks before it answers and that counts towards `max_tokens`. At 600, 49 of 160 slips (mostly handwritten cards) were
+  cut off, the answer was empty, and the code saved it as "not a payment". The upload check (`gate`) had the same fault on 169 of 264 photos and let them all through.
+  Now: `MAX_OUT` 6000, answers follow a fixed JSON schema (`output_config.format`), and an unfinished answer is **never judged**: it goes again, then to a TA after 3 tries.
+- Files: `slip-check/read.ts` (new: prompts, schemas, `buildCheck`, `verdict`, `replay`) and `core.ts` (batches, approving, orders). Deploy with **all 8** files.
+- **Card rules:** the latest filled line with a signature, initials, stamp or "paid" plus a month or date = paid, even if the amount can't be read, the campus isn't printed
+  or the date is a scribble (then the month counts). Unpaid challans (no stamp or paid mark) are `unpaid`, not approved.
+- The same student sending the form twice is no longer called "another student"; the second form says which query already made the login.
+- If a TA makes the login first, the slip stays "correct" instead of turning "doubtful (already_made)".
+- **To test rule changes safely:** POST `{"replay":[query ids]}` (max 8, keep to 3-4 at once) to slip-check with the `x-ai-secret` header (send it with `net.http_post` as `slip_tick` does).
+  It reads those slips again and returns the verdicts; nothing is saved, approved or emailed. Slips are deleted 24 h after checking, so test on fresh ones.
+- 0122: other names for Gives (Global Immersive Virtual Education), TP Core × TCR (The Classroom) and Burraq; 16 old sign-ups with no slip no longer show "waiting for the AI".
+- Panel: a red **Delete query** button on every query, and **Delete** on orders and crash/workshop sign-ups (Sir and managers only; asks first; removes the slip photo too).

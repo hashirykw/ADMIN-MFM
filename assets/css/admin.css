@@ -1834,3 +1834,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--ember)!important;box-
 .cred .cred__btns .mini--wa{color:#6BF0A3;border-color:rgba(75,227,138,.55)}
 .row__a [data-qmake],.row__a [data-qlogin="parent"]{order:-1;background:#195739;color:#fff;border-color:#195739}
 .row__a [data-qmake]:hover,.row__a [data-qlogin="parent"]:hover{background:#12432B;color:#fff}
+/* the clear red Delete button on queries, orders and sign-ups */
+.mini.mini--del{background:#B3382A;border-color:#B3382A;color:#fff;font-weight:700}
+.mini.mini--del:hover,.mini.mini--del:focus-visible{background:#8F2A1F;border-color:#8F2A1F;color:#fff}
