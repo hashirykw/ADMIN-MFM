@@ -40,7 +40,9 @@ Rules for every answer:
 const ASK_SYS = VOICE + `
 The student typed quickly: there may be spelling mistakes, missing words or Roman Urdu (e.g. "badr kab hui", "namaz ki ahmiyat"). Work out what they mean.
 Answer in 40 to 150 words. If they ask how to write an exam answer on it, add one line on what the answer should cover.
-If Sir's notes below do not contain the answer, set covered to false and answer with an empty string.
+Exam questions: part (a) asks for facts, part (b) for understanding. If they paste both parts, answer both in at most 220 words, starting them "**(a)**" and "**(b)**".
+Part (b) questions (why, how can Muslims, what lessons, do you agree) are covered when the notes teach that quality, event or belief: give two reasons from the notes, each with a simple example from daily life today.
+If Sir's notes below do not contain the subject at all, set covered to false and answer with an empty string.
 question: the student's question rewritten as a short, correctly spelled English question.
 topic: the notes section and question it came from, e.g. "Section 1.3 · Q20 · Battle of Badr".`;
 
@@ -64,7 +66,7 @@ async function claude(system: string, user: string, schema: unknown, maxOut: num
 const notesBlock = (rows: any[], cap = 7000) => rows.map((c) => `### ${c.title}\n${String(c.body).slice(0, cap)}`).join("\n\n");
 
 async function ask(req: Request, raw: string) {
-  const q = String(raw ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
+  const q = String(raw ?? "").replace(/\s+/g, " ").trim().slice(0, 700);
   if (q.length < 2) return out({ answer: null });
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim().slice(0, 60);
   // 1) the bank
@@ -78,17 +80,19 @@ async function ask(req: Request, raw: string) {
   // 2) live, within limits
   const since = new Date(Date.now() - 3600_000).toISOString(), day = new Date(Date.now() - 86400_000).toISOString();
   const [{ count: mine }, { count: all }] = await Promise.all([
-    db.from("bot_calls").select("id", { count: "exact", head: true }).eq("ip", ip).eq("how", "live").gte("at", since),
-    db.from("bot_calls").select("id", { count: "exact", head: true }).eq("how", "live").gte("at", day)]);
+    db.from("bot_calls").select("id", { count: "exact", head: true }).eq("ip", ip).in("how", ["live", "empty", "fail"]).gte("at", since),
+    db.from("bot_calls").select("id", { count: "exact", head: true }).in("how", ["live", "empty", "fail"]).gte("at", day)]);
   if ((mine ?? 0) >= PER_IP_HOUR || (all ?? 0) >= PER_DAY) { await db.from("bot_calls").insert({ ip, q, how: "limit" }); return out({ answer: null, busy: true }); }
   const { data: notes } = await db.rpc("bot_notes", { p_q: q, p_n: 4 });
   if (!notes?.length) { await db.from("bot_calls").insert({ ip, q, how: "none" }); return out({ answer: null }); }
   try {
-    const r = await claude(ASK_SYS, `SIR'S NOTES\n\n${notesBlock(notes)}\n\nSTUDENT'S QUESTION: ${q}`, ASK_SCHEMA, 2000);
-    await db.from("bot_calls").insert({ ip, q, how: "live" });
+    const r = await claude(ASK_SYS, `SIR'S NOTES\n\n${notesBlock(notes)}\n\nSTUDENT'S QUESTION: ${q}`, ASK_SCHEMA, 6000);
+    await db.from("bot_calls").insert({ ip, q, how: r?.covered && String(r.answer ?? "").trim() ? "live" : "empty" });
     if (!r?.covered || !String(r.answer ?? "").trim()) return out({ answer: null });
     const best = notes[0];
-    await db.rpc("bot_add", { p: [{ q: r.question || q, a: r.answer, topic: r.topic || best.title, section: best.section, chunk_id: best.id, source: "live" }] });
+    // saved under the tidy question and under the student's own words, so asking again is instant
+    const row = { a: r.answer, topic: r.topic || best.title, section: best.section, chunk_id: best.id, source: "live" };
+    await db.rpc("bot_add", { p: [{ q: r.question || q, ...row }, { q: q.slice(0, 300), ...row }] });
     return out({ answer: r.answer, topic: r.topic || best.title, q: r.question, from: "live" });
   } catch (e) {
     await db.from("bot_calls").insert({ ip, q, how: "fail" });

@@ -187,3 +187,9 @@ Migrations **0091–0098** are applied. Edge functions deployed: `fee-slip` v3, 
 - **0126 (applied): the link goes by itself.** Cron `fix-auto` (every 5 min) → `private.fix_auto()`: a slip judged `not_slip`, `unpaid` or `old` gets the "send it again" email, once per form,
   only for forms still open, and only while more than `mail_manual_min` emails are left today. `doubtful`, `dup` and `campus` stay with the team. Off: `private.settings` `fix_auto` = `off`.
 - **0127 (applied)**: new branch **TP Core (Online)** (kind online, own join code, same TAs as Forte, no GR asked). On the website it reads "The Professionals Core Online" / "TP Core Online".
+
+### 29 Dec 2026: the assistant and exam questions (0128, ask-mfm v4)
+
+- `bot_core` strips exam wording ("Define", "(a)", "[10]", "Write an account of"), `bot_key` keeps the words worth searching the notes for. `bot_find` / `bot_notes` use them.
+- `ask-mfm`: 6000 output tokens (2000 cut off two-part questions), questions up to 700 characters, answers part (a) and (b) together, saves each answer under the student's own words too.
+  `bot_calls.how` is now `empty` when the notes don't cover a question (it used to be logged as `live`).
