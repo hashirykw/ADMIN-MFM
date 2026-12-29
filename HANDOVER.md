@@ -30,7 +30,7 @@ The client is **Sir Mohammad Fazil Maniya** (O Level Islamiyat 2058 / IGCSE 0493
 
 ## How to apply changes
 
-- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0127**) and apply it with the Supabase MCP
+- **SQL**: put a new numbered file in `supabase/migrations/` (next number: **0128**) and apply it with the Supabase MCP
   `apply_migration` tool (it can ask for a confirmation that only shows in the Claude **desktop** app; if it times out,
   ask Sharjeel to open the chat on his computer). Don't push DDL through `execute_sql`.
   Many migrations patch existing functions by text replacement of `pg_get_functiondef(...)`; they raise an
@@ -186,3 +186,4 @@ Migrations **0091–0098** are applied. Edge functions deployed: `fee-slip` v3, 
 - Tests: `LENIENT=1 python3 tests/fix_test.py`.
 - **0126 (applied): the link goes by itself.** Cron `fix-auto` (every 5 min) → `private.fix_auto()`: a slip judged `not_slip`, `unpaid` or `old` gets the "send it again" email, once per form,
   only for forms still open, and only while more than `mail_manual_min` emails are left today. `doubtful`, `dup` and `campus` stay with the team. Off: `private.settings` `fix_auto` = `off`.
+- **0127 (applied)**: new branch **TP Core (Online)** (kind online, own join code, same TAs as Forte, no GR asked). On the website it reads "The Professionals Core Online" / "TP Core Online".
